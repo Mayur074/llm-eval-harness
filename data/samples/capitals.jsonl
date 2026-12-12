@@ -1,0 +1,8 @@
+{"id": "cap-1", "question": "What is the capital of France?", "answer": "Paris"}
+{"id": "cap-2", "question": "What is the capital of Japan?", "answer": "Tokyo"}
+{"id": "cap-3", "question": "What is the capital of Australia?", "answer": "Canberra"}
+{"id": "cap-4", "question": "What is the capital of Canada?", "answer": "Ottawa"}
+{"id": "cap-5", "question": "What is the capital of India?", "references": ["New Delhi", "Delhi"]}
+{"id": "cap-6", "question": "What is the capital of Brazil?", "answer": "Brasilia"}
+{"id": "cap-7", "question": "What is the capital of Kenya?", "answer": "Nairobi"}
+{"id": "cap-8", "question": "What is the capital of Turkey?", "answer": "Ankara"}
