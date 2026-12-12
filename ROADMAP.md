@@ -1,22 +1,36 @@
 # Roadmap
 
-Two-week plan for building `llmeval`, one milestone per day. Each day ends with working code, passing tests, and a note in [PROGRESS.md](PROGRESS.md).
+A two-week plan for `llmeval`. The goal isn't just another metrics wrapper. Each part comes with a small experiment and a written finding, so the repo shows both working software and sound evaluation methodology.
+
+Every day ends with working code, passing tests, and a note in [PROGRESS.md](PROGRESS.md). Experiments are written up in `experiments/` with the exact command to reproduce them.
+
+## Engineering track
 
 | Day | Milestone |
 |-----|-----------|
-| 1 | Project scaffold, core data models (`Sample`, `Prediction`, `Result`), JSONL/CSV dataset loaders, text normalization, exact match + token F1, mock model client, minimal runner, tests |
-| 2 | Real model clients (OpenAI, Anthropic, Hugging Face) behind one interface, with retries, timeouts and a response cache |
-| 3 | More metrics: BLEU, ROUGE-L, embedding similarity, plus a metric registry so metrics can be picked by name |
-| 4 | YAML run configs and a CLI (`llmeval run config.yaml`) |
-| 5 | Results store (JSONL + SQLite), run metadata, token cost and latency tracking |
-| 6 | LLM-as-judge with rubric prompts and structured (JSON) scores |
-| 7 | Judge reliability: position-swap checks, judge vs human agreement (Cohen's kappa) |
-| 8 | RAG evaluation: faithfulness, context relevance, answer relevance |
-| 9 | Regression testing: compare two runs, bootstrap confidence intervals, paired significance test |
-| 10 | Static HTML report with per-sample drill-down |
-| 11 | Async execution with concurrency limits and rate limiting |
-| 12 | Real benchmark run on a small public QA dataset, with real numbers in the README |
-| 13 | CI integration: pytest plugin and a GitHub Actions eval gate that fails on regressions |
-| 14 | Docs, examples, packaging and cleanup |
+| 1 | Scaffold, typed data models, JSONL/CSV loaders, exact match + token F1, mock client, runner, tests |
+| 2 | Model clients (OpenAI, Anthropic, local Hugging Face) behind one interface: retries with exponential backoff, timeouts, a disk cache keyed on (model, prompt, params) so reruns are free and deterministic |
+| 3 | Metric registry plus BLEU, ROUGE-L and embedding similarity. Metrics declare what they need (references, context, a judge model) so the runner can validate a config before spending money |
+| 4 | YAML run configs validated with pydantic, a CLI (`llmeval run`, `llmeval compare`), seeds and run manifests (git SHA, config hash, package versions) for reproducibility |
+| 5 | Async execution with a concurrency limit and token-bucket rate limiting; a results store (JSONL + SQLite); token cost and p50/p95 latency tracking |
+| 6 | LLM-as-judge: rubric prompts, structured JSON output with schema validation and repair, pointwise and pairwise modes |
+| 7 | RAG evaluation: claim-level faithfulness (split the answer into claims, check each against the context), context precision/recall, answer relevance |
+| 8 | Statistics: bootstrap confidence intervals, a paired permutation test for A vs B, minimum detectable effect for a given dataset size |
+| 9 | Regression gates: compare a run to a baseline and fail when a metric drops beyond its CI; GitHub Actions workflow running a small eval suite on every PR |
+| 10 | Static HTML report: aggregate table with CIs, per-slice breakdowns (by metadata tag), worst-sample drill-down, judge rationales |
+| 11 to 13 | Experiments (below) |
+| 14 | Design doc (`docs/DESIGN.md`), API docs, examples, packaging, cleanup, README results section |
 
-The harness is meant to be imported by the next two projects (`multi-agent-system` and `llm-finetuning-lab`) to score agents and fine-tuned models.
+## Experiments track
+
+Each one runs end to end with the harness and reports real numbers, not projections.
+
+1. **Is the judge biased?** Measure position bias (does swapping A and B flip the verdict?) and verbosity bias (does a padded answer win more often?). Then check agreement with human preference labels from a public dataset, reported as Cohen's kappa.
+2. **Do the metrics agree with people?** Compute Spearman correlation between each metric (EM, F1, ROUGE-L, embedding similarity, judge score) and human ratings on a public dataset. Which cheap metric is a good enough proxy?
+3. **How many samples do you need?** Use bootstrap analysis to show how CI width shrinks with dataset size, and how big a difference between two prompts you can actually detect with 50, 200 or 1000 samples.
+
+Models: small open models that run on CPU or free Colab (for example Qwen2.5-0.5B/1.5B-Instruct), so anyone can reproduce the results without paid API keys. API backends are supported but optional.
+
+## Used by the next projects
+
+`multi-agent-system` and `llm-finetuning-lab` will import this harness to score agents and fine-tuned models, so the public API (`run_eval`, metrics, judges, `compare`) is treated as stable from day 4 on.
