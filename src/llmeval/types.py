@@ -1,0 +1,50 @@
+"""Core data types shared across the harness."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class Sample(BaseModel):
+    """One evaluation example: an input and (optionally) one or more reference answers."""
+
+    id: str
+    input: str
+    references: list[str] = Field(default_factory=list)
+    context: list[str] = Field(default_factory=list)  # retrieved passages, used by RAG evals later
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class Prediction(BaseModel):
+    """What a model produced for a sample."""
+
+    sample_id: str
+    output: str
+    latency_s: float = 0.0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    error: str | None = None
+
+
+class SampleResult(BaseModel):
+    """Scores for a single sample."""
+
+    sample_id: str
+    input: str
+    output: str
+    references: list[str]
+    scores: dict[str, float]
+    latency_s: float = 0.0
+    error: str | None = None
+
+
+class RunResult(BaseModel):
+    """All per-sample results for a run plus aggregate scores."""
+
+    model_name: str
+    dataset_name: str
+    samples: list[SampleResult]
+    aggregates: dict[str, float]
+    n_errors: int = 0
