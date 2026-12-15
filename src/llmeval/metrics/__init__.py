@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 from .text import best_over_references, exact_match, normalize, token_f1
 
@@ -20,4 +20,4 @@ def f1(prediction: str, references: list[str]) -> float:
 # A proper registry with plugins comes on day 3; this is enough for now.
 METRICS: dict[str, MetricFn] = {"exact_match": em, "f1": f1}
 
-__all__ = ["METRICS", "MetricFn", "em", "f1", "exact_match", "token_f1", "normalize"]
+__all__ = ["METRICS", "MetricFn", "em", "exact_match", "f1", "normalize", "token_f1"]
