@@ -25,6 +25,7 @@ class Prediction(BaseModel):
     latency_s: float = 0.0
     input_tokens: int = 0
     output_tokens: int = 0
+    cached: bool = False
     error: str | None = None
 
 
@@ -37,6 +38,9 @@ class SampleResult(BaseModel):
     references: list[str]
     scores: dict[str, float]
     latency_s: float = 0.0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cached: bool = False
     error: str | None = None
 
 
@@ -48,3 +52,5 @@ class RunResult(BaseModel):
     samples: list[SampleResult]
     aggregates: dict[str, float]
     n_errors: int = 0
+    n_cached: int = 0
+    params: dict[str, Any] = Field(default_factory=dict)  # generation params used for the run

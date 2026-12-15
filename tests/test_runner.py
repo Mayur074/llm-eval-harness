@@ -30,7 +30,7 @@ def test_template_is_applied():
 class Flaky(ModelClient):
     name = "flaky"
 
-    def complete(self, prompt):
+    def complete(self, prompt, params=None):
         if "boom" in prompt:
             raise TimeoutError("took too long")
         return Completion(text="ok")
