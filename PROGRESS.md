@@ -52,3 +52,33 @@
 - 1000 samples, 3 runs: cold run 0.22 to 0.30 ms per sample including the cache write; fully cached rerun 0.047 to 0.054 ms per sample.
 - With a simulated 50 ms model call, 200 samples took 10.27 s cold and 0.015 s from cache.
 - No real API or local model calls were made today (no keys or model weights in this environment). The first real model numbers come with the experiments.
+
+## Day 3 (2026-12-16): metric registry, BLEU, ROUGE, embedding similarity
+
+**Built**
+- A `Metric` base class. Each metric returns a float in [0, 1] per sample, declares the sample fields it reads (`requires`: references, context), and can override `score_batch` when bulk scoring is cheaper.
+- `MetricRegistry`: register by name (directly or as a decorator), create with kwargs (`get_metric("bleu", lowercase=True)`), and discover third-party metrics through the `llmeval.metrics` entry-point group. Plugins load lazily on the first unknown name; a plugin that fails to import is logged and skipped, and a plugin can't shadow a built-in.
+- BLEU written from scratch to match sacrebleu's defaults: the mteval-v13a tokenizer, n-gram clipping across references, closest-reference brevity penalty (ties go to the shorter one), "exp" smoothing and effective order for sentence BLEU. `BleuStats` adds up across segments, so `corpus_bleu()` reuses the same code.
+- ROUGE-1, ROUGE-2 and ROUGE-L F-measure matching Google's `rouge-score` tokenizer. LCS uses a two-row DP, so memory is O(min(n, m)).
+- Embedding similarity behind an `Embedder` protocol: a lazy-loading `SentenceTransformerEmbedder` (new `[embeddings]` extra) and a `HashingEmbedder` (signed feature hashing of character 3 to 5-grams, using blake2b so results are the same in every process). One batched encoder call per run: every distinct string is embedded once.
+- Runner rework: metrics are resolved and every sample is checked against every metric's requirements before the first model call, with all problems reported in one error. Scoring happens per metric over the whole batch, errored samples still score 0 and are never passed to metrics, and any score that is NaN, outside [0, 1] or the wrong count raises `MetricError` naming the metric. Old-style `{"name": fn}` metric dicts still work through `FunctionMetric`.
+- `scripts/check_metric_agreement.py` compares our BLEU/ROUGE with the reference packages and times both.
+- Tests went from 109 to 179. The suite also passes on Python 3.10 locally (CI covers 3.10 to 3.13).
+
+**Learned**
+- Exporting the default registry instance as `llmeval.metrics.registry` shadowed the submodule of the same name. `from llmeval.metrics import registry` returned the object, not the module, so `monkeypatch.setattr(registry, "entry_points", ...)` failed in the plugin tests. Renamed the instance to `default_registry`. A package attribute and a submodule should never share a name.
+- Effective order matters a lot for short answers. Unsmoothed BLEU of a perfect two-word answer ("New Delhi" vs "New Delhi") is 0, because there are no 3- or 4-grams and log(0) wipes out the geometric mean. With effective order it's 1.0. That's why mean sentence BLEU and corpus BLEU are different numbers, and the README says which one the runner reports.
+- My first timing script made our ROUGE look 3 to 5x faster than `rouge-score`. The reference scorer was computing ROUGE-1, ROUGE-2 and ROUGE-L on every call while ours computed one. With one scorer per type, the gap is about 1.5 to 2x. Benchmarks need the same work on both sides.
+- `rouge-score` takes `(target, prediction)`, the reverse of ours. F-measure is symmetric in precision and recall, so the agreement test can't catch a swapped argument order on its own. The README examples and docstrings state the order explicitly.
+- The first draft of embedding similarity built a full T x T cosine matrix over all distinct texts. For 1000 samples with two references, that's 3000 x 3000 float64 = 72 MB for numbers we mostly throw away. It now only computes prediction vs reference dot products on normalised rows.
+
+**Tools added**
+- `numpy` (core dependency): vector math for embeddings now, bootstrap resampling on day 8.
+- `sacrebleu` and `rouge-score` (dev only): reference implementations that our BLEU and ROUGE are tested against. Writing the metrics ourselves keeps the runtime dependency list short and lets every scoring rule be read and tested, and the cross-check proves they match the numbers people report in papers.
+- `sentence-transformers` (optional `[embeddings]` extra) for real embedding models.
+- `importlib.metadata.entry_points` (standard library) for plugin discovery, the same mechanism pytest uses for its plugins.
+
+**Numbers** (`python scripts/check_metric_agreement.py --n 2000 --seed {0,1,2}`, Python 3.13, 2 vCPU Xeon 2.10 GHz; pairs are synthetic random token sequences built to stress the tokenizers)
+- Agreement over 6,000 pairs: max |ours - sacrebleu| for sentence BLEU = 1.1e-16 (float rounding); ROUGE-1, ROUGE-2 and ROUGE-L identical to `rouge-score` (difference 0.0). 5,309 of the 6,000 pairs had non-zero BLEU, so the check isn't just comparing zeros. Corpus BLEU on 300 pairs also matches to 1e-9.
+- Time per pair, ours vs reference: BLEU 82 to 113 us vs 82 to 117 us (about the same), ROUGE-1 20 to 24 us vs 36 to 44 us, ROUGE-L 24 to 36 us vs 36 to 54 us. This is a shared 2 vCPU machine, so treat these as rough.
+- No model or embedding weights were downloaded today (huggingface.co is not reachable from this environment). Sentence-transformers is tested with a fake model; the first real embedding numbers will come with experiment 2.

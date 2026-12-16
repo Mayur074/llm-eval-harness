@@ -10,7 +10,7 @@ Every day ends with working code, passing tests, and a note in [PROGRESS.md](PRO
 |-----|-----------|
 | 1 | Scaffold, typed data models, JSONL/CSV loaders, exact match + token F1, mock client, runner, tests |
 | 2 | Model clients (OpenAI, Anthropic, local Hugging Face) behind one interface: retries with exponential backoff, timeouts, a disk cache keyed on (model, prompt, params) so reruns are free and deterministic. CI (ruff + pytest) pulled forward to today. **Done 2026-12-15** |
-| 3 | Metric registry plus BLEU, ROUGE-L and embedding similarity. Metrics declare what they need (references, context, a judge model) so the runner can validate a config before spending money |
+| 3 | Metric registry plus BLEU, ROUGE-L and embedding similarity. Metrics declare what they need (references, context, a judge model) so the runner can validate a config before spending money. **Done 2026-12-16** |
 | 4 | YAML run configs validated with pydantic, a CLI (`llmeval run`, `llmeval compare`), seeds and run manifests (git SHA, config hash, package versions) for reproducibility, plus a pinned lock file (`requirements.lock`) for exact installs |
 | 5 | Async execution with a concurrency limit and token-bucket rate limiting; a results store (JSONL + SQLite); token cost and p50/p95 latency tracking |
 | 6 | LLM-as-judge: rubric prompts, structured JSON output with schema validation and repair, pointwise and pairwise modes |

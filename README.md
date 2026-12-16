@@ -23,7 +23,7 @@ Most LLM projects get judged by "it looked fine when I tried a few prompts." Tha
 | API clients (OpenAI, OpenAI-compatible, Anthropic) and local Hugging Face client | done |
 | Retries (capped exponential backoff, full jitter, Retry-After), SQLite response cache | done |
 | CI: ruff + pytest on Python 3.10 to 3.13 | done |
-| BLEU, ROUGE-L, embedding similarity | day 3 |
+| Metric registry with plugin entry points; BLEU, ROUGE-1/2/L, embedding similarity | done |
 | CLI + YAML configs | day 4 |
 | LLM-as-judge, RAG evals, regression tests, HTML report | days 6 to 10 |
 
@@ -66,6 +66,61 @@ Specs: `openai:<model>`, `anthropic:<model>`, `hf:<hub id>` (local, needs `pip i
 
 `make_client` stacks the wrappers as `Cached(Retrying(backend))`, so a cache hit never touches the network or the retry loop.
 
+## Metrics
+
+| Name | What it measures | Needs |
+|------|------------------|-------|
+| `exact_match` | normalized string equality, best over references | references |
+| `f1` | SQuAD token F1 (multiset overlap) | references |
+| `bleu` | smoothed sentence BLEU, 13a tokenization, multi-reference | references |
+| `rouge_1`, `rouge_2`, `rouge_l` | ROUGE-N / ROUGE-L F-measure, best over references | references |
+| `embedding_similarity` | cosine to the closest reference, clipped to [0, 1] | references, an embedder |
+
+Every metric returns a float in [0, 1] per sample. BLEU and ROUGE are written from scratch and tested against `sacrebleu` and `rouge-score`: on 6,000 synthetic pairs (`python scripts/check_metric_agreement.py --seed {0,1,2}`), the largest difference was 1.1e-16 for BLEU and exactly 0 for ROUGE.
+
+```python
+from llmeval import run_eval
+from llmeval.metrics import get_metric, list_metrics
+
+print(list_metrics())
+result = run_eval(model, samples, metrics=[
+    "f1", "rouge_l",
+    get_metric("embedding_similarity", embedder="st:sentence-transformers/all-MiniLM-L6-v2"),
+])
+```
+
+`embedder="hashing"` uses character n-gram feature hashing instead of a neural model. It needs no download and is deterministic, but it only measures surface overlap, so treat it as a test double or a lexical baseline. Real embeddings need `pip install -e ".[embeddings]"`.
+
+**Checked before any model call.** Each metric declares the sample fields it reads (`references`, `context`). `run_eval` checks every sample against every metric first and raises one `MetricRequirementError` listing all the gaps, so a typo in a dataset costs nothing.
+
+**Scored in batches.** The runner gives each metric all successful predictions at once (`score_batch`), so embedding similarity makes one encoder call per run, and LLM judges will be able to batch and run concurrently later. Scores outside [0, 1], NaN or the wrong count raise `MetricError` naming the metric.
+
+### Adding a metric
+
+```python
+from llmeval.metrics import Metric, MetricInput, Requirement, register_metric
+
+@register_metric("answer_length_ok")
+class AnswerLengthOk(Metric):
+    name = "answer_length_ok"
+    requires = frozenset()          # reads nothing but the prediction
+
+    def __init__(self, max_words: int = 50) -> None:
+        self.max_words = max_words
+
+    def score(self, item: MetricInput) -> float:
+        return float(len(item.prediction.split()) <= self.max_words)
+```
+
+Another package can ship metrics without touching this repo by declaring an entry point:
+
+```toml
+[project.entry-points."llmeval.metrics"]
+answer_length_ok = "my_pkg.metrics:AnswerLengthOk"
+```
+
+Plugins load lazily, the first time a name isn't found. A plugin that fails to import is logged and skipped, and a plugin can't replace a built-in name.
+
 ## Dataset format
 
 One JSON object per line (or one CSV row):
@@ -87,6 +142,7 @@ One JSON object per line (or one CSV row):
 - **One error taxonomy.** Every backend maps its failures to `RetryableError` (429, 408, 5xx, timeouts, dropped connections) or a fatal `ModelError` (bad key, bad request, unparseable body). The retry loop only looks at that one flag.
 - **Retries respect the server.** Delays use capped exponential backoff with full jitter, but never come back sooner than the server's `Retry-After`. If the server asks for more than `max_retry_after` (60 s by default, e.g. a daily quota), the call fails at once instead of hanging the run.
 - **Raw HTTP instead of vendor SDKs.** One dependency (`httpx`), explicit control over what gets retried (SDKs have their own hidden retry loops that would stack with ours), and easy offline tests.
+- **Mean sentence BLEU is not corpus BLEU.** The runner averages per-sample scores (that's what the bootstrap will resample later), so `bleu` in a run is mean smoothed sentence BLEU. `corpus_bleu()` is there when you need the single corpus number for comparison with papers.
 - **Sampled outputs are not cached by default.** Caching a `temperature > 0` call without a seed would freeze one random draw and hide variance. Greedy and seeded calls are cached. The Anthropic client refuses `seed` rather than ignoring it, since an ignored seed would make the cache treat random output as reproducible.
 
 ## Cache overhead
@@ -107,7 +163,13 @@ src/llmeval/
   types.py        pydantic models: Sample, Prediction, SampleResult, RunResult
   datasets.py     JSONL/CSV loaders
   runner.py       run_eval(): predict, score, aggregate
-  metrics/        exact match, token F1 (more coming)
+  metrics/
+    base.py       Metric interface, MetricInput, Requirement, score and requirement checks
+    registry.py   MetricRegistry, register_metric/get_metric, entry-point plugins
+    text.py       exact match, token F1
+    bleu.py       13a tokenizer, sentence and corpus BLEU
+    rouge.py      ROUGE-N, ROUGE-L (LCS)
+    embedding.py  Embedder protocol, hashing and sentence-transformers embedders
   models/
     base.py       ModelClient interface, GenerationParams, Completion, MockClient, EchoClient
     errors.py     error taxonomy, HTTP status mapping, Retry-After parsing
@@ -116,7 +178,7 @@ src/llmeval/
     openai_client.py, anthropic_client.py, hf_client.py
     factory.py    make_client("provider:model")
 tests/
-scripts/          benchmarks
+scripts/          cache benchmark, BLEU/ROUGE agreement check
 data/samples/
 .github/workflows/ci.yml
 ```
