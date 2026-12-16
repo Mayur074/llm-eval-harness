@@ -1,9 +1,41 @@
-"""Metrics take (prediction, references) and return a float in [0, 1]."""
+"""Metrics: a registry of scorers that return a float in [0, 1] per sample.
+
+    from llmeval.metrics import get_metric, list_metrics
+    rouge = get_metric("rouge_l")
+    emb = get_metric("embedding_similarity", embedder="hashing")
+"""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
+from .base import (
+    FunctionMetric,
+    Metric,
+    MetricError,
+    MetricInput,
+    MetricRequirementError,
+    Requirement,
+    check_requirements,
+    check_score,
+)
+from .bleu import BleuMetric, corpus_bleu, sentence_bleu, tokenize_13a
+from .embedding import (
+    Embedder,
+    EmbeddingSimilarityMetric,
+    HashingEmbedder,
+    SentenceTransformerEmbedder,
+    make_embedder,
+)
+from .registry import (
+    MetricRegistry,
+    UnknownMetricError,
+    default_registry,
+    get_metric,
+    list_metrics,
+    register_metric,
+)
+from .rouge import RougeLMetric, RougeNMetric, lcs_length, rouge_l, rouge_n
 from .text import best_over_references, exact_match, normalize, token_f1
 
 MetricFn = Callable[[str, list[str]], float]
@@ -17,7 +49,47 @@ def f1(prediction: str, references: list[str]) -> float:
     return best_over_references(token_f1, prediction, references)
 
 
-# A proper registry with plugins comes on day 3; this is enough for now.
-METRICS: dict[str, MetricFn] = {"exact_match": em, "f1": f1}
+register_metric("exact_match", lambda: FunctionMetric("exact_match", em))
+register_metric("f1", lambda: FunctionMetric("f1", f1))
+register_metric("bleu", BleuMetric)
+register_metric("rouge_l", RougeLMetric)
+register_metric("rouge_1", lambda: RougeNMetric(1))
+register_metric("rouge_2", lambda: RougeNMetric(2))
+register_metric("embedding_similarity", EmbeddingSimilarityMetric)
 
-__all__ = ["METRICS", "MetricFn", "em", "exact_match", "f1", "normalize", "token_f1"]
+__all__ = [
+    "BleuMetric",
+    "Embedder",
+    "EmbeddingSimilarityMetric",
+    "FunctionMetric",
+    "HashingEmbedder",
+    "Metric",
+    "MetricError",
+    "MetricFn",
+    "MetricInput",
+    "MetricRegistry",
+    "MetricRequirementError",
+    "Requirement",
+    "RougeLMetric",
+    "RougeNMetric",
+    "SentenceTransformerEmbedder",
+    "UnknownMetricError",
+    "check_requirements",
+    "check_score",
+    "corpus_bleu",
+    "default_registry",
+    "em",
+    "exact_match",
+    "f1",
+    "get_metric",
+    "lcs_length",
+    "list_metrics",
+    "make_embedder",
+    "normalize",
+    "register_metric",
+    "rouge_l",
+    "rouge_n",
+    "sentence_bleu",
+    "token_f1",
+    "tokenize_13a",
+]

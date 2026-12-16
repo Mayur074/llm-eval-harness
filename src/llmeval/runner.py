@@ -1,16 +1,37 @@
-"""Runs a model over a dataset and scores every prediction."""
+"""Runs a model over a dataset and scores every prediction.
+
+Order of work:
+1. Resolve metric names to Metric instances and check that every sample has
+   the fields those metrics need. This happens before any model call, so a
+   config mistake costs nothing.
+2. Generate a prediction per sample (errors are captured per sample).
+3. Score per metric in one batch, so batched metrics (embeddings, judges)
+   make one call per run instead of one per sample.
+"""
 
 from __future__ import annotations
 
 import time
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping, Sequence
 from statistics import mean
 
-from .metrics import METRICS, MetricFn
+from .metrics import (
+    FunctionMetric,
+    Metric,
+    MetricError,
+    MetricFn,
+    MetricInput,
+    check_requirements,
+    check_score,
+    get_metric,
+)
 from .models import GenerationParams, ModelClient
 from .types import Prediction, RunResult, Sample, SampleResult
 
 DEFAULT_TEMPLATE = "{input}"
+
+MetricSpec = str | Metric
+MetricsArg = Sequence[MetricSpec] | Mapping[str, Metric | MetricFn]
 
 
 def predict(
@@ -36,32 +57,67 @@ def predict(
     )
 
 
+def score_predictions(
+    metrics: Mapping[str, Metric], samples: Sequence[Sample], predictions: Sequence[Prediction]
+) -> list[dict[str, float]]:
+    """Score each prediction with each metric. Errored predictions score 0."""
+    if len(samples) != len(predictions):
+        raise ValueError(f"{len(samples)} samples but {len(predictions)} predictions")
+    scores: list[dict[str, float]] = [{} for _ in samples]
+    ok = [i for i, p in enumerate(predictions) if p.error is None]
+    items = [
+        MetricInput(sample_id=samples[i].id, input=samples[i].input, prediction=predictions[i].output,
+                    references=tuple(samples[i].references), context=tuple(samples[i].context))
+        for i in ok
+    ]
+    for name, metric in metrics.items():
+        try:
+            values = metric.score_batch(items)
+        except MetricError:
+            raise
+        except Exception as e:
+            raise MetricError(f"metric {name!r} failed: {type(e).__name__}: {e}") from e
+        if len(values) != len(items):
+            raise MetricError(f"metric {name!r} returned {len(values)} scores for {len(items)} samples")
+        for i, value in zip(ok, values, strict=True):
+            scores[i][name] = check_score(name, samples[i].id, value)
+        for i, pred in enumerate(predictions):
+            if pred.error is not None:
+                # errored samples score 0 so they drag the average down instead of silently vanishing
+                scores[i][name] = 0.0
+    return scores
+
+
 def run_eval(
     model: ModelClient,
     samples: Iterable[Sample],
-    metrics: list[str] | dict[str, MetricFn] = ("exact_match", "f1"),
+    metrics: MetricsArg = ("exact_match", "f1"),
     template: str = DEFAULT_TEMPLATE,
     dataset_name: str = "dataset",
     params: GenerationParams | None = None,
 ) -> RunResult:
-    params = params or GenerationParams()
-    metric_fns = _resolve_metrics(metrics)
-    results: list[SampleResult] = []
-    for sample in samples:
-        pred = predict(model, sample, template, params)
-        if pred.error:
-            # errored samples score 0 so they drag the average down instead of silently vanishing
-            scores = {name: 0.0 for name in metric_fns}
-        else:
-            scores = {name: fn(pred.output, sample.references) for name, fn in metric_fns.items()}
-        results.append(SampleResult(
-            sample_id=sample.id, input=sample.input, output=pred.output,
-            references=sample.references, scores=scores,
-            latency_s=pred.latency_s, input_tokens=pred.input_tokens,
-            output_tokens=pred.output_tokens, cached=pred.cached, error=pred.error,
-        ))
+    """Run `model` on every sample and score the outputs.
 
-    aggregates = {name: mean(r.scores[name] for r in results) if results else 0.0 for name in metric_fns}
+    `metrics` is a list of registry names and/or Metric instances, or a dict
+    of result name -> Metric (or a plain `(prediction, references) -> float`).
+    """
+    params = params or GenerationParams()
+    samples = list(samples)
+    metric_objs = resolve_metrics(metrics)
+    check_requirements(metric_objs, samples)
+
+    predictions = [predict(model, s, template, params) for s in samples]
+    scores = score_predictions(metric_objs, samples, predictions)
+
+    results = [
+        SampleResult(
+            sample_id=s.id, input=s.input, output=p.output, references=s.references, scores=sc,
+            latency_s=p.latency_s, input_tokens=p.input_tokens, output_tokens=p.output_tokens,
+            cached=p.cached, error=p.error,
+        )
+        for s, p, sc in zip(samples, predictions, scores, strict=True)
+    ]
+    aggregates = {name: mean(r.scores[name] for r in results) if results else 0.0 for name in metric_objs}
     return RunResult(
         model_name=model.name,
         dataset_name=dataset_name,
@@ -73,10 +129,26 @@ def run_eval(
     )
 
 
-def _resolve_metrics(metrics: list[str] | tuple[str, ...] | dict[str, MetricFn]) -> dict[str, MetricFn]:
-    if isinstance(metrics, dict):
-        return metrics
-    unknown = [m for m in metrics if m not in METRICS]
-    if unknown:
-        raise KeyError(f"unknown metrics: {unknown}. available: {sorted(METRICS)}")
-    return {m: METRICS[m] for m in metrics}
+def resolve_metrics(metrics: MetricsArg) -> dict[str, Metric]:
+    """Turn the user's metrics argument into {result name: Metric}."""
+    if isinstance(metrics, str):
+        raise TypeError(f"metrics must be a list of names, not a single string; did you mean [{metrics!r}]?")
+    resolved: dict[str, Metric] = {}
+    if isinstance(metrics, Mapping):
+        for name, m in metrics.items():
+            if isinstance(m, Metric):
+                resolved[name] = m
+            elif callable(m):
+                resolved[name] = FunctionMetric(name, m)
+            else:
+                raise TypeError(f"metric {name!r} must be a Metric or a callable, got {type(m).__name__}")
+        return resolved
+    for spec in metrics:
+        metric = get_metric(spec) if isinstance(spec, str) else spec
+        if not isinstance(metric, Metric):
+            raise TypeError(f"expected a metric name or Metric instance, got {type(spec).__name__}")
+        name = spec if isinstance(spec, str) else metric.name
+        if name in resolved:
+            raise ValueError(f"metric {name!r} requested twice; pass a dict to give each copy its own name")
+        resolved[name] = metric
+    return resolved
