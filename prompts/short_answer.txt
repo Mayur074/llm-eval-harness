@@ -1,0 +1,4 @@
+Answer the question in as few words as possible. Do not explain.
+
+Question: {input}
+Answer:

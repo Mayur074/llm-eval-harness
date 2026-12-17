@@ -1,0 +1,24 @@
+# Runs fully offline: the mock model knows four of the eight capitals.
+# llmeval run configs/capitals_mock.yaml
+name: capitals-mock
+description: Smoke test for the CLI and run format. No network, no keys.
+model:
+  spec: mock:capitals-half
+  kwargs:
+    default: "I don't know"
+    answers:
+      "Q: What is the capital of France?\nA:": Paris
+      "Q: What is the capital of Japan?\nA:": Tokyo
+      "Q: What is the capital of Australia?\nA:": Sydney
+      "Q: What is the capital of India?\nA:": New Delhi
+dataset:
+  path: ../data/samples/capitals.jsonl
+metrics:
+  - exact_match
+  - f1
+  - rouge_l
+  - name: embedding_similarity
+    as: emb_hashing
+    params: {embedder: hashing}
+template: "Q: {input}\nA:"
+seed: 0

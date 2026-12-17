@@ -1,0 +1,12 @@
+# Needs OPENAI_API_KEY in the environment. Responses are cached, so a rerun is free.
+# llmeval run configs/capitals_openai.yaml
+name: capitals-gpt4o-mini
+model:
+  spec: openai:gpt-4o-mini
+  cache: ../.cache/llm.sqlite
+dataset:
+  path: ../data/samples/capitals.jsonl
+metrics: [exact_match, f1, rouge_l]
+template_file: ../prompts/short_answer.txt
+params: {temperature: 0.0, max_tokens: 16}
+seed: 0
