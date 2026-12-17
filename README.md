@@ -24,8 +24,9 @@ Most LLM projects get judged by "it looked fine when I tried a few prompts." Tha
 | Retries (capped exponential backoff, full jitter, Retry-After), SQLite response cache | done |
 | CI: ruff + pytest on Python 3.10 to 3.13 | done |
 | Metric registry with plugin entry points; BLEU, ROUGE-1/2/L, embedding similarity | done |
-| CLI + YAML configs | day 4 |
-| LLM-as-judge, RAG evals, regression tests, HTML report | days 6 to 10 |
+| YAML run configs, `llmeval run` / `compare` CLI, run manifests, hash-pinned lock file | done |
+| Async runner, rate limiting, cost and latency tracking | day 5 |
+| LLM-as-judge, RAG evals, statistics, regression gates, HTML report | days 6 to 10 |
 
 ## Quick start
 
@@ -34,7 +35,16 @@ git clone https://github.com/Mayur074/llm-eval-harness
 cd llm-eval-harness
 pip install -e ".[dev]"
 pytest
+llmeval run configs/capitals_mock.yaml
 ```
+
+For the exact versions CI tests against (hash-checked):
+
+```bash
+pip install --require-hashes -r requirements.lock && pip install --no-deps -e .
+```
+
+The lock is generated with `uv pip compile pyproject.toml --extra dev --universal --python-version 3.10 --generate-hashes -o requirements.lock` and resolves for Python 3.10 to 3.13.
 
 ```python
 from llmeval import load_dataset, run_eval
@@ -47,7 +57,83 @@ result = run_eval(model, samples, metrics=["exact_match", "f1"], dataset_name="c
 print(result.aggregates)   # {'exact_match': 0.125, 'f1': 0.125}
 ```
 
-## Using a real model
+## Running from the command line
+
+A run is described by one YAML file. This one runs offline with a mock model:
+
+```bash
+llmeval run configs/capitals_mock.yaml --dry-run   # validate config, data and metrics; show the first prompt
+llmeval run configs/capitals_mock.yaml
+```
+```
+run capitals-mock-20261217T124544Z-ca615e45: 8 samples, 0 errors, 0 cached, 0.01s
+  exact_match  0.3750
+  f1           0.3750
+  rouge_l      0.3750
+  emb_hashing  0.3874
+saved to runs/capitals-mock-20261217T124544Z-ca615e45
+```
+
+```yaml
+name: capitals-gpt4o-mini
+model:
+  spec: openai:gpt-4o-mini
+  cache: ../.cache/llm.sqlite         # paths are relative to this file
+dataset:
+  path: ../data/samples/capitals.jsonl
+  limit: 200
+  shuffle: true                       # seeded random subset instead of the first 200
+metrics:
+  - exact_match
+  - f1
+  - name: embedding_similarity
+    as: emb_hashing                   # result column name
+    params: {embedder: hashing}
+template_file: ../prompts/short_answer.txt   # or template: "Q: {input}\nA:"
+params: {temperature: 0.0, max_tokens: 16}
+seed: 0
+```
+
+Any value can be overridden without editing the file. Values are parsed as YAML, so numbers and booleans get their types; plain text that happens to contain a colon stays text.
+
+```bash
+llmeval run configs/capitals_openai.yaml --set params.temperature=0.7 --set params.seed=1 --set dataset.limit=50
+```
+
+Compare two runs (B against baseline A). Means are recomputed over the samples both runs scored, and the comparison warns when the runs are not like-for-like (different dataset contents, config changes other than the model, different or dirty commits):
+
+```bash
+llmeval compare runs/capitals-echo-... runs/capitals-mock-...
+```
+```
+metric                          A        B     B - A  B wins  A wins  ties
+--------------------------------------------------------------------------
+emb_hashing                0.0157   0.3874   +0.3717       5       1     2
+exact_match                0.0000   0.3750   +0.3750       3       0     5
+```
+
+Exit codes: 0 success, 1 the run or comparison failed, 2 a config or data problem you can fix. `llmeval metrics` lists available metrics, including plugins.
+
+### What a run directory holds
+
+```
+runs/<name>-<UTC time>-<config hash>/
+  config.yaml     resolved config (absolute paths, template inlined)
+  manifest.json   git commit + dirty flag, config hash, dataset sha256, ids of the samples used,
+                  seed, Python and package versions, timings, the exact command
+  summary.json    aggregates and counts
+  samples.jsonl   one scored sample per line
+```
+
+The directory is written under a temporary name and renamed when complete, so an interrupted run never leaves a partial result behind.
+
+**Config hash.** Covers everything that can change a score (model spec and kwargs, params, template text, metrics and their params, dataset limit/shuffle, seed) and nothing that can't (run name, description, output and cache locations). The dataset is identified by its content hash in the manifest rather than its path, so moving a file doesn't change anything and editing one does.
+
+**Two seeds.** `seed` drives the harness's own randomness (subset selection now, bootstrap resampling later). `params.seed` is the provider's sampling seed and only matters when `temperature > 0`. They are kept separate because setting a provider seed changes caching behavior and the Anthropic API doesn't accept one.
+
+**No keys in configs.** A config with `api_key`, `token`, `secret` or `password` under `model.kwargs` is rejected. Keys come from the environment, so configs can be committed.
+
+## Using a real model from Python
 
 API keys come from environment variables (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`) and are never written to disk.
 
@@ -62,7 +148,17 @@ print(result.aggregates, result.n_cached)
 ```
 
 Specs: `openai:<model>`, `anthropic:<model>`, `hf:<hub id>` (local, needs `pip install -e ".[hf]"`),
-`openai-compat:<model>` with `base_url=` for vLLM, Ollama or llama.cpp servers, and `echo`.
+`openai-compat:<model>` with `base_url=` for vLLM, Ollama or llama.cpp servers, `echo`, and `mock:<name>` (canned `answers=`, for offline tests and demos).
+
+The same thing from a config file, in Python:
+
+```python
+from llmeval import load_config, run_from_config, save_run
+
+record = run_from_config(load_config("configs/capitals_openai.yaml", overrides=["dataset.limit=4"]))
+print(record.result.aggregates, record.manifest.config_hash[:12])
+save_run(record)
+```
 
 `make_client` stacks the wrappers as `Cached(Retrying(backend))`, so a cache hit never touches the network or the retry loop.
 
@@ -163,6 +259,12 @@ src/llmeval/
   types.py        pydantic models: Sample, Prediction, SampleResult, RunResult
   datasets.py     JSONL/CSV loaders
   runner.py       run_eval(): predict, score, aggregate
+  config.py       RunConfig (YAML, validated), --set overrides, template checks, config hash
+  manifest.py     RunManifest, git info, package versions, seeding, hashing
+  experiment.py   run_from_config(), plan_run() for dry runs, seeded subset selection
+  store.py        save_run/load_run: one plain-text directory per run, written atomically
+  compare.py      paired comparison of two runs, with like-for-like warnings
+  cli.py          llmeval run | compare | metrics
   metrics/
     base.py       Metric interface, MetricInput, Requirement, score and requirement checks
     registry.py   MetricRegistry, register_metric/get_metric, entry-point plugins
@@ -178,8 +280,11 @@ src/llmeval/
     openai_client.py, anthropic_client.py, hf_client.py
     factory.py    make_client("provider:model")
 tests/
+configs/          example run configs (mock, OpenAI, local Qwen)
+prompts/          prompt templates
 scripts/          cache benchmark, BLEU/ROUGE agreement check
 data/samples/
+requirements.lock pinned, hash-checked dependency versions
 .github/workflows/ci.yml
 ```
 

@@ -30,3 +30,17 @@ jobs:
           cache: pip
       - run: pip install -e ".[dev]"
       - run: pytest -q
+
+  # Installs the exact pinned versions (with hashes) so a broken upstream release shows up here,
+  # separately from the matrix above, which tests against the newest versions allowed by pyproject.
+  locked:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r requirements.lock
+      - run: pip install --no-deps -e .
+      - run: pytest -q
+      - run: llmeval run configs/capitals_mock.yaml --output-dir /tmp/runs

@@ -82,3 +82,37 @@
 - Agreement over 6,000 pairs: max |ours - sacrebleu| for sentence BLEU = 1.1e-16 (float rounding); ROUGE-1, ROUGE-2 and ROUGE-L identical to `rouge-score` (difference 0.0). 5,309 of the 6,000 pairs had non-zero BLEU, so the check isn't just comparing zeros. Corpus BLEU on 300 pairs also matches to 1e-9.
 - Time per pair, ours vs reference: BLEU 82 to 113 us vs 82 to 117 us (about the same), ROUGE-1 20 to 24 us vs 36 to 44 us, ROUGE-L 24 to 36 us vs 36 to 54 us. This is a shared 2 vCPU machine, so treat these as rough.
 - No model or embedding weights were downloaded today (huggingface.co is not reachable from this environment). Sentence-transformers is tested with a fake model; the first real embedding numbers will come with experiment 2.
+
+## Day 4 (2026-12-17): YAML run configs, CLI, run manifests, lock file
+
+**Built**
+- `RunConfig` (pydantic, `extra="forbid"` everywhere): model spec and kwargs, cache, retry policy (`null` turns it off), dataset path with `limit` and seeded `shuffle`, metrics as names or `{name, as, params}`, prompt `template` or `template_file`, generation params, seed, output dir. A typo like `params.temprature` fails with its full location instead of being ignored.
+- Templates are checked at load time with `string.Formatter().parse`: unknown fields (`{question}`), unbalanced braces, and templates that never use `{input}` (every sample would get the same prompt) are rejected before anything runs.
+- Configs refuse credentials: any `model.kwargs` key containing `api_key`, `token`, `secret` or `password` is an error that points to the environment variable instead. Configs are meant to be committed.
+- `--set key.path=value` overrides, including list items (`metrics.1.params.embedder=hashing` expands the `"embedding_similarity"` shorthand into a mapping on the fly).
+- `RunManifest` per run: git commit, branch and dirty flag (tracked files only), config hash, dataset sha256, a hash of the sample ids actually used, seed and which RNGs were seeded, Python and package versions, start/end time, the exact command.
+- `run_from_config()` and `plan_run()` (dry run: loads data, builds metrics, checks requirements, renders the first prompt, never builds the model client).
+- Run store: `runs/<name>-<UTC time>-<hash8>/` with `config.yaml`, `manifest.json`, `summary.json`, `samples.jsonl`. Written to a hidden temp directory and renamed at the end, so a crash leaves nothing half-written. `load_run` checks every file is there and that the sample count matches the manifest.
+- `compare_runs()`: means recomputed over shared sample ids only, per-sample wins/losses/ties, and warnings when runs aren't like-for-like (dataset content, config beyond the model, different or dirty commits, metrics in only one run).
+- CLI with argparse: `llmeval run [--dry-run] [--set ...]`, `llmeval compare A B [--json]`, `llmeval metrics`. Exit code 2 for problems you fix in the config or data (including a missing API key), 1 for run failures.
+- A `mock:` provider in `make_client` so a config can run fully offline (`configs/capitals_mock.yaml`), plus example configs for OpenAI and local Qwen2.5-0.5B.
+- `requirements.lock` with hashes, and a new CI job that installs from it and runs the suite plus a CLI smoke run.
+- Tests went from 179 to 290.
+
+**Learned**
+- YAML-typed overrides need a guard. `--set "template=Q: {question}"` was parsed by PyYAML as the mapping `{"Q": {"question": None}}`, so the test expecting "unknown field" got a type error instead. Overrides are now YAML-parsed only when the result is a scalar, or when the text explicitly starts with `[` or `{`. Related: PyYAML follows YAML 1.1, so `--set x=012` gives the integer 10 (octal). That matches what the same value would do inside the config file, so it's pinned in a test rather than special-cased.
+- A pydantic `model_validator(mode="after")` that compared `template` and `template_file` fired again when the loaded config was nested inside `RunRecord`, because by then `template` holds the file's text by design. Moving the check to a `mode="before"` validator that only looks at raw dict input fixed it: the rule is about what the user wrote, not about the loaded object.
+- What goes into the config hash is a design decision, not a detail. It includes everything that can change a score and excludes the run name, description and output/cache locations. The dataset path is excluded too and the dataset's sha256 goes in the manifest instead: moving a file shouldn't make two runs look different, and editing one in place should.
+- `seed` and `params.seed` are kept separate on purpose. Folding the run seed into the provider's sampling seed would silently flip sampled calls to "cacheable" (seeded counts as deterministic in the cache) and would break Anthropic runs, which reject `seed`.
+- Seeding torch inside `seed_everything` would mean importing it, which costs seconds on every run that doesn't need it. It's seeded only if already in `sys.modules`, and seeding happens after the client is built so the HF client's torch import is covered.
+
+**Tools added**
+- `PyYAML` (core dependency, `safe_load` only) for run configs. Chosen over TOML because nested lists of metric mappings read better in YAML, and over Hydra/OmegaConf because pydantic already does the validation and a 40-line override function covers what's needed.
+- `argparse` (standard library) for the CLI. Three commands didn't justify adding click or typer.
+- `uv pip compile --universal --generate-hashes` for the lock: one file that resolves for Python 3.10 to 3.13 (numpy gets per-version markers), and `pip install --require-hashes` refuses anything that doesn't match.
+
+**Numbers** (2 vCPU Xeon 2.30 GHz, Python 3.13)
+- Offline mock run (`configs/capitals_mock.yaml`, 8 samples, 4 metrics): exact match 0.375, F1 0.375, ROUGE-L 0.375, hashing-embedding similarity 0.3874. The mock model knows 4 capitals but gets Australia wrong (Sydney), so 3 of 8 is the expected answer, and the test pins it.
+- `llmeval run` on that config takes 0.21 to 0.27 s wall clock (median 0.23 s, 7 runs), almost all of it imports (`python -X importtime`: about 0.15 s for `llmeval.cli`, numpy and pydantic the largest parts).
+- The locked install passes all 290 tests on Python 3.10 and 3.11 in fresh virtualenvs; the dev install passes on 3.13.
+- No real model was called today (no API keys or model weights in this environment).
