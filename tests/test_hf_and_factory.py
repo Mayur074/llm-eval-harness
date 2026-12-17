@@ -7,6 +7,7 @@ from llmeval.models import (
     ConfigError,
     EchoClient,
     GenerationParams,
+    MockClient,
     RetryingClient,
     make_client,
     parse_spec,
@@ -147,3 +148,12 @@ def test_make_client_without_wrappers():
 def test_openai_compat_requires_base_url():
     with pytest.raises(ConfigError, match="base_url"):
         make_client("openai-compat:llama")
+
+
+def test_mock_provider_is_built_from_kwargs_and_never_retried(tmp_path):
+    client = make_client("mock:demo", answers={"q": "a"}, default="?")
+    assert isinstance(client, MockClient) and client.name == "mock:demo"
+    assert client.complete("q").text == "a" and client.complete("other").text == "?"
+    assert isinstance(make_client("mock"), MockClient)
+    cached = make_client("mock:demo", cache_path=tmp_path / "c.sqlite")
+    assert isinstance(cached, CachedClient) and isinstance(cached.inner, MockClient)

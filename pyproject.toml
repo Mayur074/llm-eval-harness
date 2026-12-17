@@ -10,7 +10,10 @@ readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "Mayur Sangle" }]
 license = { text = "MIT" }
-dependencies = ["pydantic>=2.5,<3", "httpx>=0.27,<1", "numpy>=1.24"]
+dependencies = ["pydantic>=2.5,<3", "httpx>=0.27,<1", "numpy>=1.24", "pyyaml>=6.0"]
+
+[project.scripts]
+llmeval = "llmeval.cli:main"
 
 [project.optional-dependencies]
 # sacrebleu and rouge-score are only used by tests that check our BLEU/ROUGE match the reference implementations

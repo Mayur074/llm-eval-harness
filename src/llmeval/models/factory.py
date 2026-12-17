@@ -9,12 +9,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .base import EchoClient, ModelClient
+from .base import EchoClient, MockClient, ModelClient
 from .cache import CachedClient, DiskCache
 from .errors import ConfigError
 from .retry import RetryingClient, RetryPolicy
 
-PROVIDERS = ("openai", "openai-compat", "anthropic", "hf", "echo")
+PROVIDERS = ("openai", "openai-compat", "anthropic", "hf", "echo", "mock")
+# Providers that never touch the network, so retrying them is pointless.
+_LOCAL_PROVIDERS = ("hf", "echo", "mock")
 DEFAULT_RETRY = RetryPolicy()
 
 
@@ -25,7 +27,7 @@ def parse_spec(spec: str) -> tuple[str, str]:
     model = model.strip()
     if provider not in PROVIDERS:
         raise ConfigError(f"unknown provider {provider!r} in {spec!r}; expected one of {PROVIDERS}")
-    if provider != "echo" and not (sep and model):
+    if provider not in ("echo", "mock") and not (sep and model):
         raise ConfigError(f"spec {spec!r} is missing a model name, e.g. '{provider}:<model>'")
     return provider, model
 
@@ -45,6 +47,9 @@ def _backend(provider: str, model: str, kwargs: dict[str, Any]) -> ModelClient:
     if provider == "hf":
         from .hf_client import HuggingFaceClient
         return HuggingFaceClient(model, **kwargs)
+    if provider == "mock":
+        # Offline client for tests, demos and CI: answers={prompt: text}, default=text
+        return MockClient(name=f"mock:{model}" if model else "mock", **kwargs)
     return EchoClient()
 
 
@@ -60,7 +65,7 @@ def make_client(
     provider, model = parse_spec(spec)
     client = _backend(provider, model, client_kwargs)
     # Local models fail for non-transient reasons (OOM, bad weights), so retrying them is pointless.
-    if retry is not None and provider not in ("hf", "echo"):
+    if retry is not None and provider not in _LOCAL_PROVIDERS:
         client = RetryingClient(client, retry)
     if cache_path is not None:
         client = CachedClient(client, DiskCache(cache_path), cache_sampled=cache_sampled)

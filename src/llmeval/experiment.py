@@ -1,0 +1,175 @@
+"""Run an evaluation from a RunConfig and record how it was produced.
+
+    from llmeval.config import load_config
+    from llmeval.experiment import run_from_config
+    record = run_from_config(load_config("configs/capitals.yaml"))
+    record.result.aggregates, record.manifest.run_id
+"""
+
+from __future__ import annotations
+
+import logging
+import random
+import time
+from collections.abc import Sequence
+from pathlib import Path
+
+from pydantic import BaseModel
+
+from .config import RunConfig, RunConfigError
+from .datasets import DatasetError, load_dataset
+from .manifest import (
+    DatasetInfo,
+    RunManifest,
+    canonical_hash,
+    file_sha256,
+    git_info,
+    make_run_id,
+    seed_everything,
+    utc_now,
+)
+from .metrics import Metric, check_requirements, get_metric
+from .models import ModelClient, make_client
+from .runner import run_eval
+from .types import RunResult, Sample
+
+log = logging.getLogger(__name__)
+
+
+class RunRecord(BaseModel):
+    """A finished run: the config it came from, its manifest and its results."""
+
+    config: RunConfig
+    manifest: RunManifest
+    result: RunResult
+
+
+class RunPlan(BaseModel):
+    """What a run would do, worked out without calling the model (`llmeval run --dry-run`)."""
+
+    run_name: str
+    model_spec: str
+    dataset_path: str
+    n_total: int
+    n_selected: int
+    metrics: list[str]
+    config_hash: str
+    first_prompt: str
+
+
+def select_samples(samples: Sequence[Sample], limit: int | None, shuffle: bool, seed: int) -> list[Sample]:
+    """Pick the samples to evaluate.
+
+    Without `shuffle`, the first `limit` rows. With it, a random subset drawn
+    with `random.Random(seed)`, returned in file order so outputs stay easy to
+    read and diff. The same seed and file always give the same subset.
+    """
+    samples = list(samples)
+    if limit is None or limit >= len(samples):
+        return samples
+    if not shuffle:
+        return samples[:limit]
+    keep = set(random.Random(seed).sample(range(len(samples)), limit))
+    return [s for i, s in enumerate(samples) if i in keep]
+
+
+def build_metrics(config: RunConfig) -> dict[str, Metric]:
+    metrics: dict[str, Metric] = {}
+    for m in config.metrics:
+        try:
+            metrics[m.result_name] = get_metric(m.name, **m.params)
+        except TypeError as e:  # wrong or missing params for that metric's constructor
+            raise RunConfigError(f"metric {m.name!r}: bad params {m.params}: {e}") from None
+    return metrics
+
+
+def build_client(config: RunConfig) -> ModelClient:
+    m = config.model
+    try:
+        return make_client(m.spec, cache_path=m.cache, retry=m.retry, cache_sampled=m.cache_sampled, **m.kwargs)
+    except TypeError as e:  # unknown kwarg for that backend
+        raise RunConfigError(f"model {m.spec!r}: bad kwargs {sorted(m.kwargs)}: {e}") from None
+
+
+def _prepare(config: RunConfig) -> tuple[list[Sample], list[Sample], dict[str, Metric]]:
+    all_samples = load_dataset(config.dataset.path)
+    if not all_samples:
+        raise DatasetError(f"dataset {config.dataset.path} has no samples")
+    selected = select_samples(all_samples, config.dataset.limit, config.dataset.shuffle, config.seed)
+    metrics = build_metrics(config)
+    check_requirements(metrics, selected)
+    return all_samples, selected, metrics
+
+
+def _format_prompt(config: RunConfig, sample: Sample) -> str:
+    return config.template.format(input=sample.input, context="\n\n".join(sample.context))
+
+
+def plan_run(config: RunConfig) -> RunPlan:
+    """Load data, build metrics and check requirements, but make no model calls."""
+    all_samples, selected, metrics = _prepare(config)
+    return RunPlan(
+        run_name=config.name,
+        model_spec=config.model.spec,
+        dataset_path=str(config.dataset.path),
+        n_total=len(all_samples),
+        n_selected=len(selected),
+        metrics=list(metrics),
+        config_hash=config.config_hash(),
+        first_prompt=_format_prompt(config, selected[0]),
+    )
+
+
+def run_from_config(
+    config: RunConfig,
+    *,
+    client: ModelClient | None = None,
+    command: list[str] | None = None,
+    repo_dir: str | Path | None = None,
+) -> RunRecord:
+    """Run the evaluation described by `config`.
+
+    `client` overrides the one built from `config.model` (tests use this to
+    inject a fake). `repo_dir` is where to read git info from; defaults to
+    the current directory.
+    """
+    all_samples, selected, metrics = _prepare(config)
+    config_hash = config.config_hash()
+    started_at = utc_now()
+    t0 = time.perf_counter()
+
+    own_client = client is None
+    model = client if client is not None else build_client(config)
+    # Seed after the client exists: building an HF client imports torch, which is then seeded too.
+    seeded = seed_everything(config.seed)
+    try:
+        log.info("running %s: %d/%d samples, model %s", config.name, len(selected), len(all_samples), model.name)
+        result = run_eval(
+            model, selected, metrics=metrics, template=config.template,
+            dataset_name=config.dataset.display_name, params=config.params,
+        )
+    finally:
+        if own_client:
+            model.close()
+
+    manifest = RunManifest(
+        run_id=make_run_id(config.name, started_at, config_hash),
+        run_name=config.name,
+        model_name=model.name,
+        config_hash=config_hash,
+        dataset=DatasetInfo(
+            path=str(config.dataset.path),
+            sha256=file_sha256(config.dataset.path),
+            n_total=len(all_samples),
+            n_used=len(selected),
+            sample_ids_hash=canonical_hash([s.id for s in selected]),
+        ),
+        seed=config.seed,
+        seeded=seeded,
+        started_at=started_at,
+        finished_at=utc_now(),
+        duration_s=round(time.perf_counter() - t0, 6),
+        command=command,
+        git=git_info(repo_dir),
+    )
+    return RunRecord(config=config, manifest=manifest, result=result)
