@@ -9,14 +9,18 @@ Each run gets its own directory:
       samples.jsonl   one SampleResult per line
 
 Everything is text, so runs can be diffed, grepped and read without the
-library. The directory is written under a temporary name and renamed at the
+library. `save_run` also adds a row to `<output_dir>/index.sqlite` (see
+`index.py`) so runs can be listed and queried; that index is derived from the
+directories and can be rebuilt at any time. The directory is written under a temporary name and renamed at the
 end, so a crash never leaves a half-written run for `compare` to pick up.
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import shutil
+import sqlite3
 from pathlib import Path
 
 import yaml
@@ -24,6 +28,7 @@ from pydantic import ValidationError
 
 from .config import RunConfig
 from .experiment import RunRecord
+from .index import INDEX_FILE, RunIndex
 from .manifest import RunManifest
 from .types import RunResult, SampleResult
 
@@ -32,16 +37,28 @@ MANIFEST_FILE = "manifest.json"
 SUMMARY_FILE = "summary.json"
 SAMPLES_FILE = "samples.jsonl"
 
+log = logging.getLogger(__name__)
+
 
 class RunStoreError(ValueError):
     """A run directory is missing, incomplete or unreadable."""
 
 
-def save_run(record: RunRecord, output_dir: str | Path | None = None) -> Path:
-    """Write the run under `output_dir` (default: the config's output_dir) and return its directory."""
+def save_run(record: RunRecord, output_dir: str | Path | None = None, *, index: bool = True) -> Path:
+    """Write the run under `output_dir` (default: the config's output_dir) and return its directory.
+
+    With `index`, the run is also added to `<output_dir>/index.sqlite`. A
+    failure there is logged, not raised: the run itself is already safely on
+    disk, and `llmeval runs --rebuild` can fix the index later.
+    """
     root = Path(output_dir) if output_dir is not None else record.config.output_dir
     root.mkdir(parents=True, exist_ok=True)
     final = _free_path(root / record.manifest.run_id)
+    # The saved run_id always equals the directory name. Without this, two runs of one config
+    # in the same second share an id, and anything keyed on it (the index) loses one of them.
+    # A copy is saved so the caller's record is left alone.
+    if final.name != record.manifest.run_id:
+        record = record.model_copy(update={"manifest": record.manifest.model_copy(update={"run_id": final.name})})
     tmp = final.with_name(f".{final.name}.tmp")
     if tmp.exists():
         shutil.rmtree(tmp)
@@ -60,6 +77,12 @@ def save_run(record: RunRecord, output_dir: str | Path | None = None) -> Path:
     except BaseException:
         shutil.rmtree(tmp, ignore_errors=True)
         raise
+    if index:
+        try:
+            with RunIndex(root / INDEX_FILE) as idx:
+                idx.add(record, final)
+        except sqlite3.Error as e:
+            log.warning("run saved to %s but not indexed (%s); run `llmeval runs %s --rebuild`", final, e, root)
     return final
 
 

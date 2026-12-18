@@ -2,15 +2,17 @@
 
     llmeval run CONFIG [--set key=value ...] [--output-dir DIR] [--dry-run]
     llmeval compare RUN_A RUN_B [--json]
+    llmeval runs [DIR] [--model M] [--name N] [--limit K] [--rebuild] [--json]
     llmeval metrics
 
 Exit codes: 0 success, 1 the run or comparison failed, 2 bad config or arguments.
-argparse keeps the CLI dependency-free; there are only three commands.
+argparse keeps the CLI dependency-free; there are only four commands.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import sys
 from collections.abc import Sequence
@@ -21,10 +23,13 @@ from .compare import compare_runs, format_comparison
 from .config import RunConfigError, load_config
 from .datasets import DatasetError
 from .experiment import plan_run, run_from_config
+from .index import INDEX_FILE, RunIndex
 from .metrics import MetricError, MetricRequirementError, UnknownMetricError, list_metrics
 from .models import ConfigError as ModelConfigError
 from .models import ModelError
+from .runner import ProgressFn
 from .store import RunStoreError, load_run, save_run
+from .usage import RunStats
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE = 0, 1, 2
 
@@ -53,6 +58,14 @@ def _build_parser() -> argparse.ArgumentParser:
     cmp.add_argument("run_b", type=Path)
     cmp.add_argument("--json", action="store_true", help="print the comparison as JSON")
 
+    runs = sub.add_parser("runs", help="list saved runs from the run index, newest first")
+    runs.add_argument("dir", type=Path, nargs="?", default=Path("runs"), help="runs directory (default: runs)")
+    runs.add_argument("--model", help="only runs of this model, e.g. openai:gpt-4o-mini")
+    runs.add_argument("--name", help="only runs with this run name")
+    runs.add_argument("--limit", type=int, default=20, help="show at most this many (default 20)")
+    runs.add_argument("--rebuild", action="store_true", help="re-index every run directory first")
+    runs.add_argument("--json", action="store_true", help="print rows as JSON")
+
     sub.add_parser("metrics", help="list available metrics, including plugins")
     return p
 
@@ -68,7 +81,8 @@ def _cmd_run(args: argparse.Namespace, argv: Sequence[str]) -> int:
         print("first prompt:\n" + "\n".join(f"  | {line}" for line in plan.first_prompt.splitlines()))
         return EXIT_OK
 
-    record = run_from_config(config, command=["llmeval", *argv])
+    progress = _progress_printer() if sys.stderr.isatty() else None
+    record = run_from_config(config, command=["llmeval", *argv], progress=progress)
     run_dir = save_run(record, args.output_dir)
     res = record.result
     print(f"run {record.manifest.run_id}: {len(res.samples)} samples, {res.n_errors} errors, "
@@ -76,15 +90,69 @@ def _cmd_run(args: argparse.Namespace, argv: Sequence[str]) -> int:
     width = max(len(k) for k in res.aggregates)
     for name, value in res.aggregates.items():
         print(f"  {name:<{width}}  {value:.4f}")
+    if res.stats is not None:
+        for line in format_stats(res.stats):
+            print(line)
     print(f"saved to {run_dir}")
     if res.n_errors:
         print(f"warning: {res.n_errors} sample(s) failed and scored 0; see samples.jsonl", file=sys.stderr)
     return EXIT_OK
 
 
+def _progress_printer() -> ProgressFn:
+    def show(done: int, total: int) -> None:
+        print(f"\r{done}/{total} samples", end="\n" if done == total else "", file=sys.stderr, flush=True)
+    return show
+
+
+def format_stats(stats: RunStats) -> list[str]:
+    lines = [f"  {stats.n_model_calls} model calls, concurrency {stats.concurrency}, "
+             f"{stats.throughput_per_s:.1f} samples/s, {stats.n_retries} retries"]
+    if stats.service is not None:
+        lat = stats.service
+        lines.append(f"  latency (model): p50 {lat.p50 * 1000:.1f} ms, p95 {lat.p95 * 1000:.1f} ms, "
+                     f"max {lat.max * 1000:.1f} ms over {lat.n} calls")
+    if stats.total_wait_s > 0:
+        lines.append(f"  waited {stats.total_wait_s:.2f}s in rate limiting and retry backoff")
+    lines.append(f"  tokens: {stats.input_tokens} in, {stats.output_tokens} out"
+                 + (f" (+{stats.cached_input_tokens} in, {stats.cached_output_tokens} out from cache)"
+                    if stats.cached_input_tokens or stats.cached_output_tokens else ""))
+    if stats.cost_usd is not None:
+        lines.append(f"  cost: ${stats.cost_usd:.4f} (${stats.cost_usd_uncached:.4f} with a cold cache)")
+    return lines
+
+
 def _cmd_compare(args: argparse.Namespace) -> int:
     comparison = compare_runs(load_run(args.run_a), load_run(args.run_b))
     print(comparison.model_dump_json(indent=2) if args.json else format_comparison(comparison))
+    return EXIT_OK
+
+
+def _cmd_runs(args: argparse.Namespace) -> int:
+    if not args.dir.is_dir():
+        print(f"error: no runs directory at {args.dir}", file=sys.stderr)
+        return EXIT_USAGE
+    if args.limit < 1:
+        print("error: --limit must be positive", file=sys.stderr)
+        return EXIT_USAGE
+    with RunIndex(args.dir / INDEX_FILE) as index:
+        if args.rebuild:
+            n, skipped = index.rebuild(args.dir)
+            print(f"indexed {n} runs" + (f", skipped {len(skipped)}" if skipped else ""), file=sys.stderr)
+            for reason in skipped:
+                print(f"  skipped {reason}", file=sys.stderr)
+        rows = index.query(model_name=args.model, run_name=args.name, limit=args.limit)
+    if args.json:
+        print(json.dumps([r.model_dump(mode="json") for r in rows], indent=2))
+        return EXIT_OK
+    if not rows:
+        print("no runs found" + ("" if args.rebuild else " (try --rebuild if runs were copied in)"))
+        return EXIT_OK
+    for r in rows:
+        scores = ", ".join(f"{k}={v:.3f}" for k, v in r.aggregates.items())
+        p95 = f", p95 {r.latency_p95_s * 1000:.0f} ms" if r.latency_p95_s is not None else ""
+        cost = f", ${r.cost_usd:.4f}" if r.cost_usd is not None else ""
+        print(f"{r.run_id}  {r.model_name}  n={r.n_samples}{p95}{cost}  {scores}")
     return EXIT_OK
 
 
@@ -98,6 +166,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _cmd_run(args, argv)
         if args.command == "compare":
             return _cmd_compare(args)
+        if args.command == "runs":
+            return _cmd_runs(args)
         print("\n".join(list_metrics()))
         return EXIT_OK
     except _CONFIG_ERRORS as e:
