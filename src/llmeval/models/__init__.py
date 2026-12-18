@@ -13,6 +13,7 @@ from .errors import (
     ServerError,
 )
 from .factory import make_client, parse_spec
+from .ratelimit import RateLimit, RateLimitedClient, RateLimiter, TokenBucket, estimate_tokens
 from .retry import RetryingClient, RetryPolicy
 
 __all__ = [
@@ -29,13 +30,18 @@ __all__ = [
     "ModelConnectionError",
     "ModelError",
     "ModelTimeoutError",
+    "RateLimit",
     "RateLimitError",
+    "RateLimitedClient",
+    "RateLimiter",
     "ResponseError",
     "RetryPolicy",
     "RetryableError",
     "RetryingClient",
     "ServerError",
+    "TokenBucket",
     "cache_key",
+    "estimate_tokens",
     "make_client",
     "parse_spec",
 ]

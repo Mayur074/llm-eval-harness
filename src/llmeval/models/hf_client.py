@@ -43,8 +43,11 @@ class HuggingFaceClient(ModelClient):
 
     Uses the tokenizer's chat template when it has one, so instruct models get
     the prompt format they were trained on. Generation is serialized with a lock
-    because a single model instance is not safe to call from several threads.
+    because a single model instance is not safe to call from several threads,
+    and `max_concurrency = 1` tells the runner not to start calls that would only queue on it.
     """
+
+    max_concurrency = 1
 
     def __init__(
         self,

@@ -65,7 +65,8 @@ class DiskCache:
             return None
 
     def set(self, key: str, model: str, completion: Completion) -> None:
-        value = completion.model_copy(update={"cached": False}).model_dump_json()
+        # Waits and retries describe the call that filled the cache, not later hits.
+        value = completion.model_copy(update={"cached": False, "wait_s": 0.0, "retries": 0}).model_dump_json()
         with self._lock:
             self._conn.execute(
                 "INSERT OR REPLACE INTO completions (key, model, value) VALUES (?, ?, ?)",
@@ -101,8 +102,10 @@ class CachedClient(ModelClient):
         self.cache = cache
         self.cache_sampled = cache_sampled
         self.name = inner.name
+        self.max_concurrency = inner.max_concurrency
         self.hits = 0
         self.misses = 0
+        self._count_lock = threading.Lock()
 
     def complete(self, prompt: str, params: GenerationParams | None = None) -> Completion:
         params = params or GenerationParams()
@@ -110,9 +113,11 @@ class CachedClient(ModelClient):
             return self.inner.complete(prompt, params)
         key = cache_key(self.name, prompt, params)
         if (hit := self.cache.get(key)) is not None:
-            self.hits += 1
+            with self._count_lock:
+                self.hits += 1
             return hit.model_copy(update={"cached": True})
-        self.misses += 1
+        with self._count_lock:
+            self.misses += 1
         completion = self.inner.complete(prompt, params)
         self.cache.set(key, self.name, completion)
         return completion

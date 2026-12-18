@@ -1,7 +1,9 @@
 """Build a ready-to-use client from a short spec string like "openai:gpt-4o-mini".
 
-The wrappers stack as Cached(Retrying(backend)): a cache hit never touches the
-retry loop or the network, and only real calls are retried.
+The wrappers stack as Cached(Retrying(RateLimited(backend))): a cache hit
+never touches the retry loop, the rate limiter or the network; only real
+calls are retried; and every attempt, retries included, waits for the limiter
+because every attempt counts against the provider's limits.
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ from typing import Any
 from .base import EchoClient, MockClient, ModelClient
 from .cache import CachedClient, DiskCache
 from .errors import ConfigError
+from .ratelimit import RateLimit, RateLimitedClient, RateLimiter
 from .retry import RetryingClient, RetryPolicy
 
 PROVIDERS = ("openai", "openai-compat", "anthropic", "hf", "echo", "mock")
@@ -59,11 +62,17 @@ def make_client(
     cache_path: str | Path | None = None,
     retry: RetryPolicy | None = DEFAULT_RETRY,
     cache_sampled: bool = False,
+    rate_limit: RateLimit | None = None,
     **client_kwargs: Any,
 ) -> ModelClient:
-    """Create a client. Pass retry=None to disable retries, cache_path=None to disable caching."""
+    """Create a client. Pass retry=None to disable retries, cache_path=None to disable caching.
+
+    `rate_limit` throttles real calls (not cache hits) to stay under provider RPM/TPM limits.
+    """
     provider, model = parse_spec(spec)
     client = _backend(provider, model, client_kwargs)
+    if rate_limit is not None:
+        client = RateLimitedClient(client, RateLimiter(rate_limit))
     # Local models fail for non-transient reasons (OOM, bad weights), so retrying them is pointless.
     if retry is not None and provider not in _LOCAL_PROVIDERS:
         client = RetryingClient(client, retry)

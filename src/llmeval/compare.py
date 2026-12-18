@@ -46,7 +46,7 @@ class Comparison(BaseModel):
 
 def _config_differences(a: RunRecord, b: RunRecord) -> list[str]:
     """Top-level config sections that differ, ignoring the model and bookkeeping fields."""
-    skip = {"name", "description", "model", "output_dir", "template_file"}
+    skip = {"name", "description", "model", "output_dir", "template_file", "concurrency"}
     da = a.config.model_dump(mode="json")
     db = b.config.model_dump(mode="json")
     diffs = [k for k in da if k not in skip and da[k] != db.get(k)]

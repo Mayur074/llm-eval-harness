@@ -255,3 +255,46 @@ def test_unparseable_plain_text_override_stays_text():
     raw: dict = {}
     apply_overrides(raw, ["description=it's: {broken"])
     assert raw["description"] == "it's: {broken"
+
+
+# --- concurrency, rate limits and pricing (day 5) ----------------------------
+
+_DAY5_DATA = Path(__file__).parent.parent / "data" / "samples" / "capitals.jsonl"
+
+
+def _speed_config(**changes):
+    raw = {"name": "t", "model": {"spec": "echo"}, "dataset": {"path": str(_DAY5_DATA)},
+           "metrics": ["exact_match"], **changes}
+    return parse_config(raw, Path("."))
+
+
+def test_speed_and_cost_settings_parse():
+    cfg = _speed_config(concurrency=8, model={
+        "spec": "echo",
+        "rate_limit": {"requests_per_minute": 500, "tokens_per_minute": 200000},
+        "pricing": {"input_per_mtok": 0.15, "output_per_mtok": 0.6},
+    })
+    assert cfg.concurrency == 8
+    assert cfg.model.rate_limit.requests_per_minute == 500
+    assert cfg.model.pricing.output_per_mtok == 0.6
+
+
+@pytest.mark.parametrize("bad", [
+    {"concurrency": 0},
+    {"concurrency": 1000},
+    {"model": {"spec": "echo", "rate_limit": {}}},
+    {"model": {"spec": "echo", "rate_limit": {"requests_per_minte": 5}}},
+    {"model": {"spec": "echo", "pricing": {"input_per_mtok": -1, "output_per_mtok": 0}}},
+])
+def test_bad_speed_and_cost_settings_are_rejected(bad):
+    with pytest.raises(RunConfigError):
+        _speed_config(**bad)
+
+
+def test_speed_and_cost_settings_do_not_change_the_config_hash():
+    base = _speed_config().config_hash()
+    tuned = _speed_config(concurrency=16, model={
+        "spec": "echo", "rate_limit": {"requests_per_minute": 10},
+        "pricing": {"input_per_mtok": 1, "output_per_mtok": 1},
+    }).config_hash()
+    assert base == tuned

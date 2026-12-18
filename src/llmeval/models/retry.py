@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import random
+import threading
 import time
 from collections.abc import Callable
 
@@ -58,30 +59,42 @@ class RetryingClient(ModelClient):
         self.inner = inner
         self.policy = policy or RetryPolicy()
         self.name = inner.name
+        self.max_concurrency = inner.max_concurrency
         self._sleep = sleep
         self._rng = rng or random.Random()
+        self._lock = threading.Lock()  # guards the counter and the shared RNG across worker threads
         self.n_retries = 0
 
     def complete(self, prompt: str, params: GenerationParams | None = None) -> Completion:
+        slept = 0.0
         for attempt in range(1, self.policy.max_attempts + 1):
             try:
-                return self.inner.complete(prompt, params)
+                completion = self.inner.complete(prompt, params)
             except RetryableError as e:
-                if attempt == self.policy.max_attempts:
+                give_up = attempt == self.policy.max_attempts
+                if give_up:
                     log.warning("%s: giving up after %d attempts: %s", self.name, attempt, e)
-                    raise
-                if e.retry_after is not None and e.retry_after > self.policy.max_retry_after:
+                elif e.retry_after is not None and e.retry_after > self.policy.max_retry_after:
                     log.warning("%s: server asked to wait %.0fs, over the %.0fs limit",
                                 self.name, e.retry_after, self.policy.max_retry_after)
+                    give_up = True
+                if give_up:
+                    e.retries += attempt - 1
+                    e.wait_s += slept
                     raise
-                delay = self.policy.backoff(attempt, self._rng)
+                with self._lock:
+                    delay = self.policy.backoff(attempt, self._rng)
+                    self.n_retries += 1
                 if e.retry_after is not None:
                     # never come back sooner than the server asked
                     delay = max(delay, e.retry_after)
                 log.info("%s: %s (attempt %d/%d), retrying in %.2fs",
                          self.name, type(e).__name__, attempt, self.policy.max_attempts, delay)
-                self.n_retries += 1
                 self._sleep(delay)
+                slept += delay
+            else:
+                return completion.model_copy(update={"wait_s": completion.wait_s + slept,
+                                                     "retries": completion.retries + attempt - 1})
         raise AssertionError("unreachable")  # pragma: no cover
 
     def close(self) -> None:

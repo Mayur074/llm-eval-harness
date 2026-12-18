@@ -36,6 +36,9 @@ class Completion(BaseModel):
     output_tokens: int = 0
     finish_reason: str | None = None
     cached: bool = False
+    # Time spent waiting on our side (rate limiter, retry backoff) rather than on the model.
+    wait_s: float = 0.0
+    retries: int = 0
 
 
 class ModelClient(ABC):
@@ -46,6 +49,9 @@ class ModelClient(ABC):
     """
 
     name: str = "model"
+    # Most calls a run may have in flight at once; None means no limit.
+    # A local model on one device sets 1, since parallel calls would only queue on its lock.
+    max_concurrency: int | None = None
 
     @abstractmethod
     def complete(self, prompt: str, params: GenerationParams | None = None) -> Completion: ...

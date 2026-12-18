@@ -30,7 +30,7 @@ from .manifest import (
 )
 from .metrics import Metric, check_requirements, get_metric
 from .models import ModelClient, make_client
-from .runner import run_eval
+from .runner import ProgressFn, run_eval
 from .types import RunResult, Sample
 
 log = logging.getLogger(__name__)
@@ -86,7 +86,8 @@ def build_metrics(config: RunConfig) -> dict[str, Metric]:
 def build_client(config: RunConfig) -> ModelClient:
     m = config.model
     try:
-        return make_client(m.spec, cache_path=m.cache, retry=m.retry, cache_sampled=m.cache_sampled, **m.kwargs)
+        return make_client(m.spec, cache_path=m.cache, retry=m.retry, cache_sampled=m.cache_sampled,
+                           rate_limit=m.rate_limit, **m.kwargs)
     except TypeError as e:  # unknown kwarg for that backend
         raise RunConfigError(f"model {m.spec!r}: bad kwargs {sorted(m.kwargs)}: {e}") from None
 
@@ -126,6 +127,7 @@ def run_from_config(
     client: ModelClient | None = None,
     command: list[str] | None = None,
     repo_dir: str | Path | None = None,
+    progress: ProgressFn | None = None,
 ) -> RunRecord:
     """Run the evaluation described by `config`.
 
@@ -147,6 +149,7 @@ def run_from_config(
         result = run_eval(
             model, selected, metrics=metrics, template=config.template,
             dataset_name=config.dataset.display_name, params=config.params,
+            concurrency=config.concurrency, pricing=config.model.pricing, progress=progress,
         )
     finally:
         if own_client:

@@ -17,6 +17,11 @@
     template: "Answer in a few words.\\nQ: {input}\\nA:"
     params: {temperature: 0.0, max_tokens: 32}
     seed: 13
+    concurrency: 8           # model calls in flight at once
+
+Under `model`, `rate_limit: {requests_per_minute: 500, tokens_per_minute: 200000}`
+throttles real calls, and `pricing: {input_per_mtok: 0.15, output_per_mtok: 0.6}`
+adds dollar costs to the run stats.
 
 Paths in the file (dataset, template file, cache) are resolved relative to the
 config file, so a config means the same thing whatever directory you run it
@@ -39,7 +44,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from .manifest import canonical_hash
 from .models import ConfigError as ModelConfigError
-from .models import GenerationParams, RetryPolicy, parse_spec
+from .models import GenerationParams, RateLimit, RetryPolicy, parse_spec
+from .usage import Pricing
 
 TEMPLATE_FIELDS = frozenset({"input", "context"})
 # Keys that hold credentials. Keys come from environment variables only, so a
@@ -59,6 +65,8 @@ class ModelConfig(BaseModel):
     cache: Path | None = None
     cache_sampled: bool = False
     retry: RetryPolicy | None = Field(default_factory=RetryPolicy)  # null disables retries
+    rate_limit: RateLimit | None = None
+    pricing: Pricing | None = None  # USD per million tokens; there is no built-in price table
 
     @field_validator("spec")
     @classmethod
@@ -121,6 +129,7 @@ class RunConfig(BaseModel):
     params: GenerationParams = Field(default_factory=GenerationParams)
     seed: int = 0  # harness randomness (subset selection, bootstrap); params.seed is the provider's sampling seed
     output_dir: Path = Path("runs")
+    concurrency: int = Field(1, ge=1, le=256)
 
     @field_validator("metrics", mode="before")
     @classmethod
@@ -156,7 +165,8 @@ class RunConfig(BaseModel):
         """Hash of everything that can change the scores.
 
         Leaves out the run name and description, where things are stored
-        (output_dir, cache path), and the dataset path: the dataset is identified by its
+        (output_dir, cache path), settings that change speed or cost but not
+        outputs (concurrency, rate limit, pricing), and the dataset path: the dataset is identified by its
         content hash in the run manifest instead, so moving a file does not
         change the hash and editing it does. The template file path is also
         left out because its text is already in `template`.
@@ -164,7 +174,7 @@ class RunConfig(BaseModel):
         data = self.model_dump(
             mode="json",
             exclude={"name": True, "output_dir": True, "description": True, "template_file": True,
-                     "model": {"cache"}, "dataset": {"path"}},
+                     "concurrency": True, "model": {"cache", "rate_limit", "pricing"}, "dataset": {"path"}},
         )
         return canonical_hash(data)
 

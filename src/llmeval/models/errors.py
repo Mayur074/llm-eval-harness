@@ -23,6 +23,10 @@ class ModelError(Exception):
     def __init__(self, message: str, *, status: int | None = None):
         super().__init__(message)
         self.status = status
+        # Filled in by the wrappers on the way out, so a failed sample still reports
+        # how many retries it used and how long it waited.
+        self.retries = 0
+        self.wait_s = 0.0
 
 
 class ConfigError(ModelError):

@@ -6,6 +6,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from .usage import RunStats
+
 
 class Sample(BaseModel):
     """One evaluation example: an input and (optionally) one or more reference answers."""
@@ -26,6 +28,8 @@ class Prediction(BaseModel):
     input_tokens: int = 0
     output_tokens: int = 0
     cached: bool = False
+    wait_s: float = 0.0  # part of latency_s spent in the rate limiter or retry backoff
+    retries: int = 0
     error: str | None = None
 
 
@@ -41,6 +45,8 @@ class SampleResult(BaseModel):
     input_tokens: int = 0
     output_tokens: int = 0
     cached: bool = False
+    wait_s: float = 0.0  # part of latency_s spent in the rate limiter or retry backoff
+    retries: int = 0
     error: str | None = None
 
 
@@ -54,3 +60,4 @@ class RunResult(BaseModel):
     n_errors: int = 0
     n_cached: int = 0
     params: dict[str, Any] = Field(default_factory=dict)  # generation params used for the run
+    stats: RunStats | None = None  # latency, tokens, cost; None in runs saved before it existed
