@@ -116,3 +116,33 @@
 - `llmeval run` on that config takes 0.21 to 0.27 s wall clock (median 0.23 s, 7 runs), almost all of it imports (`python -X importtime`: about 0.15 s for `llmeval.cli`, numpy and pydantic the largest parts).
 - The locked install passes all 290 tests on Python 3.10 and 3.11 in fresh virtualenvs; the dev install passes on 3.13.
 - No real model was called today (no API keys or model weights in this environment).
+
+## Day 5 (2026-12-18): concurrency, rate limiting, latency and cost tracking, run index
+
+**Built**
+- Concurrent generation in the runner: `run_eval(..., concurrency=16)` uses a thread pool, returns predictions in sample order whatever order they finish in, and reports progress. On Ctrl-C (or an exception from the progress callback) calls that haven't started are cancelled and calls in flight finish, so no worker thread is left running. `arun_eval` runs the whole evaluation in a worker thread for async callers (the multi-agent project will need this).
+- `ModelClient.max_concurrency`: a backend can cap how many calls it takes. The Hugging Face client sets 1, and every wrapper passes the cap through.
+- `models/ratelimit.py`: token buckets for requests per minute and tokens per minute behind one lock. A request that can't go now reserves its share (the bucket goes negative) and sleeps until the refill covers it. TPM is estimated as prompt chars / 4 + max_tokens, then corrected from reported usage. `RateLimitedClient` sits inside retry and cache: `Cached(Retrying(RateLimited(backend)))`.
+- `Completion`, `Prediction` and `SampleResult` now carry `wait_s` (time in the limiter and retry backoff) and `retries`. Failed calls carry them too, on the exception.
+- `usage.py`: `RunStats` on every `RunResult` with wall time, throughput, retries, wait time, latency percentiles in two views (`service` = model time without our waits, `end_to_end` = what the caller saw), tokens spent and tokens served from cache, and cost from a `Pricing` you pass in (no built-in price table on purpose).
+- Config: top-level `concurrency`, `model.rate_limit`, `model.pricing`. All three are left out of the config hash, so the capitals mock config still hashes to `c86085ccb5b2`, the same as yesterday (checked against the day-4 commit).
+- `index.py`: a SQLite index of saved runs (`runs/index.sqlite`), filled by `save_run` and rebuildable from the run directories. Aggregates are a JSON column, so `json_extract(aggregates, '$.f1')` works for any metric. New `llmeval runs [DIR] --model --name --limit --rebuild --json` command, and `llmeval run` now prints latency, tokens and cost.
+- `scripts/bench_concurrency.py`: concurrency sweep against a simulated model, and "retries only" vs "client-side limiter" against a simulated rate-limited server.
+- Tests went from 290 to 367. Passes on Python 3.10 and 3.13 locally.
+
+**Learned**
+- Retries alone are not a rate-limit strategy. Against a simulated server allowing 20 requests/s, 32 concurrent workers with the default retry policy (4 attempts) lost 55 to 63 of 200 samples to repeated 429s across three seeds. That run also *looked* faster (7.7 to 8.3 s vs 10.3 to 10.5 s) because the failed samples finished early. In an eval those samples score 0, so the metrics would silently be wrong. With the client limiter set to 95% of the server's limit, there were 0 429s and 0 failures.
+- The same benchmark exposed a bug in my own stats: the run reported 199 retries while the server had sent 423 429s. Retries were recorded on the returned `Completion`, so samples that failed after all retries reported none. The retry wrapper now attaches `retries` and `wait_s` to the exception it re-raises, and the counts reconcile: 429s = retries + failed samples (442 = 382 + 60 for seed 0).
+- Two runs of one config in the same second share a run id. `save_run` already gave the second directory a `-2` suffix, but the manifest inside still had the old id, so the new index (keyed on run id) silently kept one row for two runs. Found it by running the CLI twice in a loop. The saved manifest's `run_id` now always equals the directory name. My first fix mutated the caller's record, which broke an existing test that saves one record three times (`-2`, then `-2-2`); it now saves a copy.
+- A token bucket that polls ("sleep a bit, check again") lets a late thread jump ahead of one that has waited longer, and deadlocks on any request bigger than the bucket. Reserving first and sleeping for the computed deficit fixes both: requests are served in arrival order and a 2,000-token prompt under a 1,000-token bucket waits a finite time.
+- Latency has to exclude our own waiting. With rate limiting on, end-to-end p95 was about 1.7 s while the model's own p95 was around 110 ms; a single "latency" number would have blamed the model for our throttling.
+
+**Tools added**
+- `concurrent.futures.ThreadPoolExecutor` and `asyncio.to_thread` (standard library). Chose threads over an async rewrite: all backends are blocking, network waits release the GIL, and threads work in Jupyter and inside other event loops without `asyncio.run` errors. No new dependencies today.
+- SQLite again (standard library), this time as a derived index with `PRAGMA user_version` for schema versioning: an unknown version is dropped and rebuilt instead of migrated, because the run directories are the source of truth.
+
+**Numbers** (`python scripts/bench_concurrency.py --n 200 --seed {0,1,2}`; simulated model with log-normal latency, median 50 ms, sigma 0.5; Python 3.13, 2 vCPU x86_64. These are harness numbers, not provider latency.)
+- Wall time for 200 samples: concurrency 1: 11.25 to 11.56 s; 4: 2.86 to 3.00 s; 16: 0.75 to 0.87 s; 64: 0.25 to 0.33 s (speedup 34.9 to 45.3x).
+- Model latency stayed flat across concurrency levels (seed 0: p50 52.5 to 52.7 ms, p95 112.8 to 112.9 ms from 1 to 64 workers), so the thread pool adds no measurable per-call overhead at this scale.
+- Rate-limit comparison (server limit 20 req/s, concurrency 32): retries only: 438 to 446 429s, 55 to 63 failed samples, end-to-end p95 2.5 to 2.7 s. Client limiter + retries: 0 429s, 0 failures, 19.1 to 19.4 samples/s (limiter set to 19/s), end-to-end p95 1.73 to 1.75 s.
+- No real model or API was called today (no keys or weights in this environment).

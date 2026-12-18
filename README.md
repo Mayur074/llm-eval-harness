@@ -25,7 +25,7 @@ Most LLM projects get judged by "it looked fine when I tried a few prompts." Tha
 | CI: ruff + pytest on Python 3.10 to 3.13 | done |
 | Metric registry with plugin entry points; BLEU, ROUGE-1/2/L, embedding similarity | done |
 | YAML run configs, `llmeval run` / `compare` CLI, run manifests, hash-pinned lock file | done |
-| Async runner, rate limiting, cost and latency tracking | day 5 |
+| Concurrent runner, token-bucket rate limiting (RPM + TPM), latency percentiles, token cost, SQLite run index | done |
 | LLM-as-judge, RAG evals, statistics, regression gates, HTML report | days 6 to 10 |
 
 ## Quick start
@@ -66,13 +66,18 @@ llmeval run configs/capitals_mock.yaml --dry-run   # validate config, data and m
 llmeval run configs/capitals_mock.yaml
 ```
 ```
-run capitals-mock-20261217T124544Z-ca615e45: 8 samples, 0 errors, 0 cached, 0.01s
+run capitals-mock-20261218T125345Z-c86085cc: 8 samples, 0 errors, 0 cached, 0.01s
   exact_match  0.3750
   f1           0.3750
   rouge_l      0.3750
   emb_hashing  0.3874
-saved to runs/capitals-mock-20261217T124544Z-ca615e45
+  8 model calls, concurrency 1, 119088.4 samples/s, 0 retries
+  latency (model): p50 0.0 ms, p95 0.0 ms, max 0.0 ms over 8 calls
+  tokens: 64 in, 17 out
+saved to runs/capitals-mock-20261218T125345Z-c86085cc
 ```
+
+The mock answers instantly, so the throughput and latency lines say nothing here. [Measured effect](#measured-effect) below has numbers with a simulated model latency.
 
 ```yaml
 name: capitals-gpt4o-mini
@@ -92,6 +97,7 @@ metrics:
 template_file: ../prompts/short_answer.txt   # or template: "Q: {input}\nA:"
 params: {temperature: 0.0, max_tokens: 16}
 seed: 0
+concurrency: 8                        # model calls in flight at once (default 1)
 ```
 
 Any value can be overridden without editing the file. Values are parsed as YAML, so numbers and booleans get their types; plain text that happens to contain a colon stays text.
@@ -112,6 +118,12 @@ emb_hashing                0.0157   0.3874   +0.3717       5       1     2
 exact_match                0.0000   0.3750   +0.3750       3       0     5
 ```
 
+List saved runs, newest first, from the run index (`--model`, `--name`, `--limit`, `--json`; `--rebuild` re-indexes the directories):
+
+```bash
+llmeval runs runs/ --model openai:gpt-4o-mini
+```
+
 Exit codes: 0 success, 1 the run or comparison failed, 2 a config or data problem you can fix. `llmeval metrics` lists available metrics, including plugins.
 
 ### What a run directory holds
@@ -123,7 +135,10 @@ runs/<name>-<UTC time>-<config hash>/
                   seed, Python and package versions, timings, the exact command
   summary.json    aggregates and counts
   samples.jsonl   one scored sample per line
+runs/index.sqlite one row per run (model, dataset hash, config hash, commit, aggregates, p50/p95, cost)
 ```
+
+The run directories are the source of truth; the index is derived from them and `llmeval runs --rebuild` recreates it. Aggregates are stored as JSON, so any metric is queryable without a schema change: `SELECT run_id, json_extract(aggregates, '$.f1') FROM runs ORDER BY 2 DESC`.
 
 The directory is written under a temporary name and renamed when complete, so an interrupted run never leaves a partial result behind.
 
@@ -132,6 +147,53 @@ The directory is written under a temporary name and renamed when complete, so an
 **Two seeds.** `seed` drives the harness's own randomness (subset selection now, bootstrap resampling later). `params.seed` is the provider's sampling seed and only matters when `temperature > 0`. They are kept separate because setting a provider seed changes caching behavior and the Anthropic API doesn't accept one.
 
 **No keys in configs.** A config with `api_key`, `token`, `secret` or `password` under `model.kwargs` is rejected. Keys come from the environment, so configs can be committed.
+
+## Concurrency, rate limits and cost
+
+```yaml
+concurrency: 16
+model:
+  spec: openai:gpt-4o-mini
+  rate_limit: {requests_per_minute: 500, tokens_per_minute: 200000}   # stay under your account's limits
+  pricing: {input_per_mtok: 0.15, output_per_mtok: 0.60}              # USD per million tokens, from your price page
+```
+
+The client stack is `Cached(Retrying(RateLimited(backend)))`. Cache hits skip everything below them, so a rerun never waits on the limiter. The limiter sits inside the retry loop because every attempt, retries included, counts against the provider's limits.
+
+Each limit is a token bucket. A request that can't go now reserves its share anyway and sleeps until the refill covers it, so waiting threads are served in arrival order and a request larger than the whole bucket still gets through. The TPM cost is estimated up front (prompt characters / 4 plus `max_tokens`) and corrected once the response reports real usage.
+
+Every run gets `result.stats`, saved in `summary.json`:
+
+- **Latency** for real model calls only (cache hits and errors excluded), in two views: `service` (time in the model, i.e. minus time spent in the rate limiter and retry backoff) and `end_to_end` (what the caller waited). p50, p95, p99, mean, max, using linear interpolation; below about 20 calls, p95 is close to the max.
+- **Tokens** spent, plus the tokens served from cache.
+- **Cost** (only if `pricing` is set): what this run spent and what it would cost with a cold cache. There is no built-in price table, because prices change and a stale one would print wrong numbers with confidence.
+- Retries and wait time, including for samples that failed after all retries.
+
+`concurrency`, `rate_limit` and `pricing` are left out of the config hash: they change speed and cost, not outputs, so a run at concurrency 16 compares cleanly against one at 1.
+
+From async code (for example an agent loop), `await arun_eval(...)` runs the evaluation in a worker thread so the event loop stays free.
+
+### Measured effect
+
+`python scripts/bench_concurrency.py --n 200 --seed {0,1,2}`. The model is simulated: each call sleeps for a log-normal time (median 50 ms, sigma 0.5), so these numbers show harness behavior, not provider latency. Python 3.13, 2 vCPU x86_64.
+
+| concurrency | wall time (s), seeds 0/1/2 | speedup | model p50 / p95 (ms), seed 0 |
+|---|---|---|---|
+| 1 | 11.48 / 11.25 / 11.56 | 1.0 | 52.6 / 112.9 |
+| 4 | 2.90 / 2.86 / 3.00 | 3.9 to 4.0 | 52.7 / 112.8 |
+| 16 | 0.75 / 0.76 / 0.87 | 13.3 to 15.2 | 52.5 / 112.8 |
+| 64 | 0.25 / 0.28 / 0.33 | 34.9 to 45.3 | 52.5 / 112.9 |
+
+Model latency stays flat as concurrency grows, which is the point of separating it from wait time. At 64 the speedup falls short of 64 because 200 samples is only about three waves and the last wave waits on the slowest calls.
+
+Against a simulated server that allows 20 requests/s and answers 429 above that (concurrency 32, default retry policy of 4 attempts):
+
+| | wall time (s) | 429s | retries | samples failed | end-to-end p95 (ms) |
+|---|---|---|---|---|---|
+| retries only | 7.7 to 8.3 | 438 to 446 | 375 to 391 | 55 to 63 of 200 | 2484 to 2672 |
+| client limiter (95% of the limit) + retries | 10.3 to 10.5 | 0 | 0 | 0 | 1732 to 1746 |
+
+Relying on retries alone looks faster, but only because about 30% of the samples gave up after four 429s and finished early. Those samples score 0, so the run's metrics would be wrong. With the limiter, every sample completes at the allowed rate.
 
 ## Using a real model from Python
 
@@ -237,6 +299,8 @@ One JSON object per line (or one CSV row):
 - **Offline tests.** `MockClient` returns canned answers and the API clients are tested against `httpx.MockTransport`, so the whole suite runs without API keys or network access.
 - **One error taxonomy.** Every backend maps its failures to `RetryableError` (429, 408, 5xx, timeouts, dropped connections) or a fatal `ModelError` (bad key, bad request, unparseable body). The retry loop only looks at that one flag.
 - **Retries respect the server.** Delays use capped exponential backoff with full jitter, but never come back sooner than the server's `Retry-After`. If the server asks for more than `max_retry_after` (60 s by default, e.g. a daily quota), the call fails at once instead of hanging the run.
+- **Threads, not asyncio, for concurrency.** Every backend is blocking (httpx's sync client, `transformers.generate`) and network waits release the GIL, so a thread pool gets the same overlap with no second async code path to maintain. Threads also work unchanged inside Jupyter and inside someone else's event loop, where `asyncio.run` fails. Results always come back in sample order, and on Ctrl-C calls that haven't started are cancelled while calls in flight finish.
+- **Local models cap concurrency.** `ModelClient.max_concurrency` lets a backend say how many calls it can take. The Hugging Face client sets 1: one model on one device gains nothing from parallel calls, and they would only queue on its lock while inflating measured latency.
 - **Raw HTTP instead of vendor SDKs.** One dependency (`httpx`), explicit control over what gets retried (SDKs have their own hidden retry loops that would stack with ours), and easy offline tests.
 - **Mean sentence BLEU is not corpus BLEU.** The runner averages per-sample scores (that's what the bootstrap will resample later), so `bleu` in a run is mean smoothed sentence BLEU. `corpus_bleu()` is there when you need the single corpus number for comparison with papers.
 - **Sampled outputs are not cached by default.** Caching a `temperature > 0` call without a seed would freeze one random draw and hide variance. Greedy and seeded calls are cached. The Anthropic client refuses `seed` rather than ignoring it, since an ignored seed would make the cache treat random output as reproducible.
@@ -258,13 +322,15 @@ With a simulated 50 ms model call, 200 samples took 10.27 s cold and 0.015 s cac
 src/llmeval/
   types.py        pydantic models: Sample, Prediction, SampleResult, RunResult
   datasets.py     JSONL/CSV loaders
-  runner.py       run_eval(): predict, score, aggregate
+  runner.py       run_eval()/arun_eval(): concurrent predict, score, aggregate
+  usage.py        Pricing, LatencySummary, RunStats: latency percentiles, tokens, cost
   config.py       RunConfig (YAML, validated), --set overrides, template checks, config hash
   manifest.py     RunManifest, git info, package versions, seeding, hashing
   experiment.py   run_from_config(), plan_run() for dry runs, seeded subset selection
   store.py        save_run/load_run: one plain-text directory per run, written atomically
+  index.py        RunIndex: SQLite index over saved runs, rebuildable from the directories
   compare.py      paired comparison of two runs, with like-for-like warnings
-  cli.py          llmeval run | compare | metrics
+  cli.py          llmeval run | compare | runs | metrics
   metrics/
     base.py       Metric interface, MetricInput, Requirement, score and requirement checks
     registry.py   MetricRegistry, register_metric/get_metric, entry-point plugins
@@ -276,13 +342,14 @@ src/llmeval/
     base.py       ModelClient interface, GenerationParams, Completion, MockClient, EchoClient
     errors.py     error taxonomy, HTTP status mapping, Retry-After parsing
     retry.py      RetryPolicy, RetryingClient
+    ratelimit.py  RateLimit, TokenBucket, RateLimiter (RPM + TPM), RateLimitedClient
     cache.py      cache_key, DiskCache (SQLite), CachedClient
     openai_client.py, anthropic_client.py, hf_client.py
     factory.py    make_client("provider:model")
 tests/
 configs/          example run configs (mock, OpenAI, local Qwen)
 prompts/          prompt templates
-scripts/          cache benchmark, BLEU/ROUGE agreement check
+scripts/          cache and concurrency benchmarks, BLEU/ROUGE agreement check
 data/samples/
 requirements.lock pinned, hash-checked dependency versions
 .github/workflows/ci.yml
