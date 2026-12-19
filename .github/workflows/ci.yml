@@ -44,3 +44,4 @@ jobs:
       - run: pip install --no-deps -e .
       - run: pytest -q
       - run: llmeval run configs/capitals_mock.yaml --output-dir /tmp/runs
+      - run: llmeval run configs/capitals_judge_mock.yaml --output-dir /tmp/runs

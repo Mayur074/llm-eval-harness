@@ -51,10 +51,23 @@ TEMPLATE_FIELDS = frozenset({"input", "context"})
 # Keys that hold credentials. Keys come from environment variables only, so a
 # config file can be committed and shared without leaking anything.
 _SECRET_KEY_PARTS = ("api_key", "apikey", "token", "secret", "password")
+# Metric params that change speed or storage but not scores; left out of the config hash.
+_NON_SCORING_METRIC_PARAMS = ("cache", "concurrency", "rate_limit")
 
 
 class RunConfigError(ValueError):
     """The config file is missing, unreadable or invalid."""
+
+
+def _reject_secrets(v: dict[str, Any]) -> dict[str, Any]:
+    """Refuse top-level keys that look like credentials (api_key, token, ...)."""
+    leaked = [k for k in v if any(part in str(k).lower().replace("-", "_") for part in _SECRET_KEY_PARTS)]
+    if leaked:
+        raise ValueError(
+            f"credentials don't belong in a config file (found {leaked}); "
+            "set OPENAI_API_KEY / ANTHROPIC_API_KEY in the environment instead"
+        )
+    return v
 
 
 class ModelConfig(BaseModel):
@@ -80,13 +93,7 @@ class ModelConfig(BaseModel):
     @field_validator("kwargs")
     @classmethod
     def _no_secrets(cls, v: dict[str, Any]) -> dict[str, Any]:
-        leaked = [k for k in v if any(part in k.lower().replace("-", "_") for part in _SECRET_KEY_PARTS)]
-        if leaked:
-            raise ValueError(
-                f"credentials don't belong in a config file (found {leaked}); "
-                "set OPENAI_API_KEY / ANTHROPIC_API_KEY in the environment instead"
-            )
-        return v
+        return _reject_secrets(v)
 
 
 class DatasetConfig(BaseModel):
@@ -110,6 +117,12 @@ class MetricConfig(BaseModel):
     name: str
     alias: str | None = Field(None, alias="as")
     params: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("params")
+    @classmethod
+    def _no_secrets(cls, v: dict[str, Any]) -> dict[str, Any]:
+        # judge metrics take client kwargs, so the same rule as model.kwargs applies here
+        return _reject_secrets(v)
 
     @property
     def result_name(self) -> str:
@@ -169,13 +182,19 @@ class RunConfig(BaseModel):
         outputs (concurrency, rate limit, pricing), and the dataset path: the dataset is identified by its
         content hash in the run manifest instead, so moving a file does not
         change the hash and editing it does. The template file path is also
-        left out because its text is already in `template`.
+        left out because its text is already in `template`. Judge metrics'
+        `cache`, `concurrency` and `rate_limit` params are left out for the
+        same reasons as the model's.
         """
         data = self.model_dump(
             mode="json",
             exclude={"name": True, "output_dir": True, "description": True, "template_file": True,
                      "concurrency": True, "model": {"cache", "rate_limit", "pricing"}, "dataset": {"path"}},
         )
+        # Same rule for metrics that call a model (judges): where they cache and how fast they go don't matter.
+        for metric in data["metrics"]:
+            for key in _NON_SCORING_METRIC_PARAMS:
+                metric["params"].pop(key, None)
         return canonical_hash(data)
 
 

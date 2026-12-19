@@ -1,0 +1,30 @@
+# LLM-as-judge wiring, fully offline. Both the model under test and the judge are
+# mock clients, so the judge's scores here are canned and only show the plumbing:
+# a judge is a metric like any other, and its rationale is saved per sample.
+# llmeval run configs/capitals_judge_mock.yaml
+name: capitals-judge-mock
+description: Judge metric smoke test. No network, no keys.
+model:
+  spec: mock:capitals-half
+  kwargs:
+    default: "I don't know"
+    answers:
+      "Q: What is the capital of France?\nA:": Paris
+      "Q: What is the capital of Japan?\nA:": Tokyo
+      "Q: What is the capital of Australia?\nA:": Sydney
+      "Q: What is the capital of India?\nA:": New Delhi
+dataset:
+  path: ../data/samples/capitals.jsonl
+metrics:
+  - exact_match
+  - name: judge
+    as: correctness_judge
+    params:
+      model: mock:judge
+      rubric: correctness
+      default: '{"reasoning": "Canned mock verdict.", "score": 3}'
+      # With a real judge, add a cache so reruns are free:
+      # model: openai:gpt-4o-mini
+      # cache: ../.cache/judge.sqlite
+template: "Q: {input}\nA:"
+seed: 0

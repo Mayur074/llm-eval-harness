@@ -13,7 +13,7 @@ Every day ends with working code, passing tests, and a note in [PROGRESS.md](PRO
 | 3 | Metric registry plus BLEU, ROUGE-L and embedding similarity. Metrics declare what they need (references, context, a judge model) so the runner can validate a config before spending money. **Done 2026-12-16** |
 | 4 | YAML run configs validated with pydantic, a CLI (`llmeval run`, `llmeval compare`), seeds and run manifests (git SHA, config hash, package versions) for reproducibility, plus a pinned lock file (`requirements.lock`) for exact installs **Done 2026-12-17** |
 | 5 | Concurrent execution with a concurrency limit (a thread pool, see DESIGN notes in the README for why not asyncio, plus `arun_eval` for async callers) and token-bucket rate limiting on RPM and TPM; a results store (run directories + SQLite index); token cost and p50/p95 latency tracking **Done 2026-12-18** |
-| 6 | LLM-as-judge: rubric prompts, structured JSON output with schema validation and repair, pointwise and pairwise modes |
+| 6 | LLM-as-judge: rubric prompts, structured JSON output with schema validation and repair, pointwise and pairwise modes, order swapping with position-bias stats, Cohen's kappa **Done 2026-12-19** |
 | 7 | RAG evaluation: claim-level faithfulness (split the answer into claims, check each against the context), context precision/recall, answer relevance |
 | 8 | Statistics: bootstrap confidence intervals, a paired permutation test for A vs B, minimum detectable effect for a given dataset size |
 | 9 | Regression gates: compare a run to a baseline and fail when a metric drops beyond its CI; GitHub Actions workflow running a small eval suite on every PR |

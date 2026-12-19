@@ -13,6 +13,7 @@ import random
 import time
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -78,9 +79,14 @@ def build_metrics(config: RunConfig) -> dict[str, Metric]:
     for m in config.metrics:
         try:
             metrics[m.result_name] = get_metric(m.name, **m.params)
-        except TypeError as e:  # wrong or missing params for that metric's constructor
-            raise RunConfigError(f"metric {m.name!r}: bad params {m.params}: {e}") from None
+        except (TypeError, ValueError) as e:  # wrong, missing or invalid params for that metric's constructor
+            raise RunConfigError(f"metric {m.name!r}: bad params {_redact(m.params)}: {e}") from None
     return metrics
+
+
+def _redact(params: dict[str, Any]) -> dict[str, Any]:
+    """Shorten long param values (a judge's canned replies, inline rubrics) for error messages."""
+    return {k: (v if len(repr(v)) <= 60 else f"<{type(v).__name__}, {len(repr(v))} chars>") for k, v in params.items()}
 
 
 def build_client(config: RunConfig) -> ModelClient:

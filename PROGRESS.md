@@ -146,3 +146,41 @@
 - Model latency stayed flat across concurrency levels (seed 0: p50 52.5 to 52.7 ms, p95 112.8 to 112.9 ms from 1 to 64 workers), so the thread pool adds no measurable per-call overhead at this scale.
 - Rate-limit comparison (server limit 20 req/s, concurrency 32): retries only: 438 to 446 429s, 55 to 63 failed samples, end-to-end p95 2.5 to 2.7 s. Client limiter + retries: 0 429s, 0 failures, 19.1 to 19.4 samples/s (limiter set to 19/s), end-to-end p95 1.73 to 1.75 s.
 - No real model or API was called today (no keys or weights in this environment).
+
+## Day 6 (2026-12-19): LLM-as-judge
+
+**Built**
+- `llmeval.judges`, a new package:
+  - `Rubric` (pydantic, frozen): a criterion plus an anchor description for every level of the scale, validated so a 1 to 5 rubric can't skip a level. Built-in `correctness` (reads the reference), `helpfulness`, `faithfulness` (reads the context). Rubrics can also be written inline in a YAML config.
+  - Prompt templates for pointwise, pairwise and repair. The reply schema puts `reasoning` before the score so the model writes its justification before it commits to a number. Sample text sits in tagged blocks marked as data.
+  - `extract_json` + `parse_reply`: finds the JSON object in a reply (whole text, ```json fences, or the first balanced `{...}` span, with a string-aware scanner so braces inside strings don't count), then validates it against a pydantic schema. Error messages are written so they can be sent straight back to the judge.
+  - `JudgeCaller`: ask, parse, run a semantic check (score inside the scale), and on failure send one repair prompt that quotes the bad reply and says what was wrong. A second failure is a `JudgeError`.
+  - `PointwiseJudge`, a regular `Metric` registered as `judge`. Its `requires` comes from the rubric, so a correctness judge on a dataset without references is rejected before any call. Judge calls run concurrently (respecting the judge client's `max_concurrency`). `on_error="raise"` (default) fails with the sample ids; `"zero"` scores failures 0 and records why.
+  - `PairwiseJudge` with `order="both" | "random" | "fixed"`. "both" judges each pair in both orders and calls an inconsistent pair a tie. `summarize` gives wins, ties, win rate (ties as half), consistency, and first-position rate. `pair_runs` lines two saved runs up on shared sample ids and refuses runs whose inputs differ.
+  - `cohen_kappa` (unweighted, linear, quadratic) and `percent_agreement`, for experiment 1's judge vs human agreement.
+- `Metric.score_batch_with_details`: any metric can now return an explanation per item. The runner saves them as `SampleResult.details`, so judge scores, rationales and repair counts land in `samples.jsonl` (the day 10 HTML report will show them).
+- Config changes: metric `params` now get the same "no credentials in config files" check as `model.kwargs`; a judge's `cache`, `concurrency` and `rate_limit` are left out of the config hash (same rule as for the model). Bad metric params, such as an unknown rubric, are now a config error (exit code 2) instead of a traceback. The capitals mock config still hashes to `c86085ccb5b2`.
+- `configs/capitals_judge_mock.yaml` (offline judge demo, also run in CI) and `scripts/simulate_position_bias.py`.
+- Tests went from 367 to 444.
+
+**Learned**
+- My "lossless" JSON repair wasn't. The first version removed trailing commas with a regex, `,(\s*[}\]])`, and the test `{"r": "a, }", "s": 1,}` came back as `{"r": "a }"}`: the regex also ate a comma inside the reasoning string. It's now a small scanner that tracks whether it's inside a string. The curly-quote fix can't be made fully lossless (a curly quote inside the reasoning becomes a straight one), so it's only tried after strict parsing and the comma fix have both failed.
+- Pydantic's lax mode turns `{"score": true}` into `score=1`. A judge answering `true` is broken, not saying "1 out of 5", so booleans are rejected before coercion. `"4"` and `4.0` are still accepted; `3.5` goes back to the judge.
+- Order swapping doesn't remove a position bias, it turns it into ties. In the simulation a judge that picks the first answer 30% of the time rated a clearly better answer at a 0.84 to 0.86 win rate instead of 1.0. Swapping guarantees the bias can't hand a win to the worse answer, but the measured gap shrinks, so the consistency rate has to be reported next to every pairwise win rate.
+- `sklearn` returns NaN for kappa when both raters use a single label, and so does ours. Returning 1.0 ("perfect agreement") would be wrong: kappa is chance-corrected, and if chance agreement is already 100% there is nothing left to measure.
+
+**Tools added**
+- No new runtime dependencies. Judges reuse `ModelClient` and the existing cache, retry and rate-limit wrappers, which is the main reason a judge is just another client and not a separate integration.
+- `scikit-learn` was installed temporarily (not added to the project) to cross-check `cohen_kappa`.
+
+**Numbers** (Python 3.13, 2 vCPU Xeon 2.10 GHz)
+- `cohen_kappa` vs `sklearn.metrics.cohen_kappa_score` on 3,000 random rater pairs (2 to 6 labels, 2 to 79 items) x 3 weightings: 8,976 defined comparisons, max absolute difference 4.4e-16.
+- Position-bias simulation (`python scripts/simulate_position_bias.py --n 500 --seeds 0 1 2`, 500 pairs, 1,000 judge calls per row, simulated judge, not a real model). Ranges over three seeds, expected value in brackets:
+  - bias 0.0: consistency 1.000 [1.000], first-position rate 0.500 [0.500], better-answer win rate 1.000 [1.000]
+  - bias 0.1: 0.878 to 0.908 [0.900], 0.546 to 0.561 [0.550], 0.939 to 0.954 [0.950]
+  - bias 0.3: 0.680 to 0.722 [0.700], 0.639 to 0.660 [0.650], 0.840 to 0.861 [0.850]
+  - bias 0.5: 0.478 to 0.512 [0.500], 0.744 to 0.761 [0.750], 0.739 to 0.756 [0.750]
+  The largest miss (0.878 vs 0.900) is about 1.6 standard errors for n = 500, so the statistics recover the planted bias. The full script runs in under a second.
+- No real judge model was called today (no API keys or model weights reachable from this environment). Experiment 1 will need a real judge: either an API key or Qwen2.5-1.5B-Instruct in Colab.
+
+**Schedule note**: the roadmap's day 6 landed on calendar day 8, so days 7 to 14 have to fit 2026-12-20 to 2026-12-27, one milestone per day.

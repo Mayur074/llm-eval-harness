@@ -26,7 +26,8 @@ Most LLM projects get judged by "it looked fine when I tried a few prompts." Tha
 | Metric registry with plugin entry points; BLEU, ROUGE-1/2/L, embedding similarity | done |
 | YAML run configs, `llmeval run` / `compare` CLI, run manifests, hash-pinned lock file | done |
 | Concurrent runner, token-bucket rate limiting (RPM + TPM), latency percentiles, token cost, SQLite run index | done |
-| LLM-as-judge, RAG evals, statistics, regression gates, HTML report | days 6 to 10 |
+| LLM-as-judge: rubric scoring and pairwise comparison with order swapping, JSON repair, Cohen's kappa | done |
+| RAG evals, statistics, regression gates, HTML report | days 7 to 10 |
 
 ## Quick start
 
@@ -233,6 +234,7 @@ save_run(record)
 | `bleu` | smoothed sentence BLEU, 13a tokenization, multi-reference | references |
 | `rouge_1`, `rouge_2`, `rouge_l` | ROUGE-N / ROUGE-L F-measure, best over references | references |
 | `embedding_similarity` | cosine to the closest reference, clipped to [0, 1] | references, an embedder |
+| `judge` | an LLM grades the output against a rubric, normalised to [0, 1] | a judge model; references or context if the rubric uses them |
 
 Every metric returns a float in [0, 1] per sample. BLEU and ROUGE are written from scratch and tested against `sacrebleu` and `rouge-score`: on 6,000 synthetic pairs (`python scripts/check_metric_agreement.py --seed {0,1,2}`), the largest difference was 1.1e-16 for BLEU and exactly 0 for ROUGE.
 
@@ -251,7 +253,7 @@ result = run_eval(model, samples, metrics=[
 
 **Checked before any model call.** Each metric declares the sample fields it reads (`references`, `context`). `run_eval` checks every sample against every metric first and raises one `MetricRequirementError` listing all the gaps, so a typo in a dataset costs nothing.
 
-**Scored in batches.** The runner gives each metric all successful predictions at once (`score_batch`), so embedding similarity makes one encoder call per run, and LLM judges will be able to batch and run concurrently later. Scores outside [0, 1], NaN or the wrong count raise `MetricError` naming the metric.
+**Scored in batches.** The runner gives each metric all successful predictions at once (`score_batch`), so embedding similarity makes one encoder call per run and LLM judges run their calls concurrently. Scores outside [0, 1], NaN or the wrong count raise `MetricError` naming the metric.
 
 ### Adding a metric
 
@@ -292,6 +294,49 @@ One JSON object per line (or one CSV row):
 - `context`: retrieved passages (used by the RAG metrics later)
 - any other field is kept in `metadata`
 
+## LLM-as-judge
+
+Two modes, both in `llmeval.judges`, both using any `ModelClient` as the judge, so the judge gets the same retries, cache and rate limits as the model under test.
+
+**Pointwise** (`PointwiseJudge`): score one output against a rubric. It is a regular metric:
+
+```yaml
+metrics:
+  - f1
+  - name: judge
+    as: correctness_judge
+    params: {model: "openai:gpt-4o-mini", rubric: correctness, cache: .cache/judge.sqlite}
+```
+
+Built-in rubrics are `correctness` (reads the reference), `helpfulness`, and `faithfulness` (reads the retrieved context). A rubric can also be written inline in the config (`name`, `criterion`, `scale_min`, `scale_max`, and a description for every level). The rubric decides which sample fields the judge needs, and those are checked before any call like any other metric's. The raw score, the judge's reasoning and the number of repair prompts are saved per sample under `details` in `samples.jsonl`.
+
+**Pairwise** (`PairwiseJudge`): which of two outputs is better.
+
+```python
+from llmeval.judges import PairwiseJudge, pair_runs, summarize
+
+judge = PairwiseJudge("openai:gpt-4o-mini", rubric="helpfulness", order="both", cache=".cache/judge.sqlite")
+results = judge.compare_batch(pair_runs(run_a.result, run_b.result))
+print(summarize(results))  # wins, ties, win rate, consistency, first-position rate
+```
+
+`order="both"` judges every pair twice with the answers swapped. If the two verdicts disagree, the pair counts as a tie (the MT-Bench rule) and `consistent` is False. `summarize` reports `first_position_rate`, the share of non-tie verdicts that went to whichever answer was shown first; 0.5 means no position bias. `order="random"` uses one call per pair with a seeded coin flip per sample id, and `order="fixed"` exists for measuring bias on purpose.
+
+**Getting valid JSON back.** Judges reply with `{"reasoning": ..., "score": ...}`, reasoning first so it's written before the verdict. `extract_json` accepts the usual deviations (code fences, a sentence before or after, trailing commas, curly quotes) without changing any value. If the reply still doesn't parse or doesn't fit the schema (score 9 on a 1 to 5 scale, `"winner": "both"`), the judge gets one repair prompt quoting its reply and the exact problem. After that it's a failure: the metric raises with the failing sample ids, or with `on_error: zero` scores them 0 and records the error.
+
+**Agreement.** `cohen_kappa(a, b, weights=None | "linear" | "quadratic")` and `percent_agreement` for judge vs human or judge vs judge. Checked against `sklearn.metrics.cohen_kappa_score` on 8,976 random label pairs (max difference 4.4e-16).
+
+**Checking the bias statistics.** `python scripts/simulate_position_bias.py` runs the real pairwise code against a simulated judge that picks the first-shown answer with probability `bias` and the better answer otherwise. With 500 pairs, the estimates land within sampling error of the closed-form values:
+
+| planted bias | consistency (expected) | first-position rate (expected) | win rate of better answer (expected) |
+|---|---|---|---|
+| 0.0 | 1.000 (1.000) | 0.500 (0.500) | 1.000 (1.000) |
+| 0.1 | 0.878 to 0.908 (0.900) | 0.546 to 0.561 (0.550) | 0.939 to 0.954 (0.950) |
+| 0.3 | 0.680 to 0.722 (0.700) | 0.639 to 0.660 (0.650) | 0.840 to 0.861 (0.850) |
+| 0.5 | 0.478 to 0.512 (0.500) | 0.744 to 0.761 (0.750) | 0.739 to 0.756 (0.750) |
+
+Ranges are over seeds 0, 1, 2. This tests the harness, not a real model; real judge bias is experiment 1.
+
 ## Design notes
 
 - **Best-of-references scoring.** If a sample lists several valid answers, it gets the score of its best match, the same way the SQuAD evaluation script does it.
@@ -303,6 +348,9 @@ One JSON object per line (or one CSV row):
 - **Local models cap concurrency.** `ModelClient.max_concurrency` lets a backend say how many calls it can take. The Hugging Face client sets 1: one model on one device gains nothing from parallel calls, and they would only queue on its lock while inflating measured latency.
 - **Raw HTTP instead of vendor SDKs.** One dependency (`httpx`), explicit control over what gets retried (SDKs have their own hidden retry loops that would stack with ours), and easy offline tests.
 - **Mean sentence BLEU is not corpus BLEU.** The runner averages per-sample scores (that's what the bootstrap will resample later), so `bleu` in a run is mean smoothed sentence BLEU. `corpus_bleu()` is there when you need the single corpus number for comparison with papers.
+- **Judges are metrics, not a separate system.** A judge plugs into `run_eval`, configs, the run store and (later) the statistics exactly like F1 does. The only extra is `score_batch_with_details`, a hook any metric can use to save an explanation next to its score.
+- **One repair, then fail.** A judge that can't produce valid JSON after being shown its own mistake usually can't apply the rubric either, so more retries mostly buy cost. Failures raise by default because a silently missing judge score would bias the average.
+- **Swapping fixes attribution, not cost.** `order="both"` doubles judge calls, and a biased judge's real preferences get diluted into ties rather than flipped. The simulation shows a judge with 30% position bias rating the clearly better answer at 0.85 instead of 1.0. That's the honest outcome, and the consistency rate says how much to trust it.
 - **Sampled outputs are not cached by default.** Caching a `temperature > 0` call without a seed would freeze one random draw and hide variance. Greedy and seeded calls are cached. The Anthropic client refuses `seed` rather than ignoring it, since an ignored seed would make the cache treat random output as reproducible.
 
 ## Cache overhead
@@ -338,6 +386,14 @@ src/llmeval/
     bleu.py       13a tokenizer, sentence and corpus BLEU
     rouge.py      ROUGE-N, ROUGE-L (LCS)
     embedding.py  Embedder protocol, hashing and sentence-transformers embedders
+  judges/
+    rubric.py     Rubric with anchored levels; correctness, helpfulness, faithfulness
+    prompts.py    pointwise, pairwise and repair prompt templates
+    parsing.py    extract_json (fences, prose, trailing commas), schema validation
+    base.py       JudgeCaller: ask, validate, one repair prompt; resolve_judge_client
+    pointwise.py  PointwiseJudge (a Metric) and PointwiseVerdict
+    pairwise.py   PairwiseJudge, order swapping, summarize, pair_runs
+    agreement.py  Cohen's kappa (unweighted, linear, quadratic), percent agreement
   models/
     base.py       ModelClient interface, GenerationParams, Completion, MockClient, EchoClient
     errors.py     error taxonomy, HTTP status mapping, Retry-After parsing
@@ -347,9 +403,9 @@ src/llmeval/
     openai_client.py, anthropic_client.py, hf_client.py
     factory.py    make_client("provider:model")
 tests/
-configs/          example run configs (mock, OpenAI, local Qwen)
+configs/          example run configs (mock, mock judge, OpenAI, local Qwen)
 prompts/          prompt templates
-scripts/          cache and concurrency benchmarks, BLEU/ROUGE agreement check
+scripts/          cache and concurrency benchmarks, BLEU/ROUGE agreement check, position-bias simulation
 data/samples/
 requirements.lock pinned, hash-checked dependency versions
 .github/workflows/ci.yml
