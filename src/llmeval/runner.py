@@ -25,6 +25,7 @@ import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from statistics import mean
+from typing import Any
 
 from .metrics import (
     FunctionMetric,
@@ -129,11 +130,16 @@ def generate(
 
 def score_predictions(
     metrics: Mapping[str, Metric], samples: Sequence[Sample], predictions: Sequence[Prediction]
-) -> list[dict[str, float]]:
-    """Score each prediction with each metric. Errored predictions score 0."""
+) -> tuple[list[dict[str, float]], list[dict[str, dict[str, Any]]]]:
+    """Score each prediction with each metric. Errored predictions score 0.
+
+    Returns per-sample scores and per-sample details ({metric name: details}),
+    where details only appear for metrics that returned some.
+    """
     if len(samples) != len(predictions):
         raise ValueError(f"{len(samples)} samples but {len(predictions)} predictions")
     scores: list[dict[str, float]] = [{} for _ in samples]
+    details: list[dict[str, dict[str, Any]]] = [{} for _ in samples]
     ok = [i for i, p in enumerate(predictions) if p.error is None]
     items = [
         MetricInput(sample_id=samples[i].id, input=samples[i].input, prediction=predictions[i].output,
@@ -142,20 +148,24 @@ def score_predictions(
     ]
     for name, metric in metrics.items():
         try:
-            values = metric.score_batch(items)
+            values, extra = metric.score_batch_with_details(items)
         except MetricError:
             raise
         except Exception as e:
             raise MetricError(f"metric {name!r} failed: {type(e).__name__}: {e}") from e
         if len(values) != len(items):
             raise MetricError(f"metric {name!r} returned {len(values)} scores for {len(items)} samples")
-        for i, value in zip(ok, values, strict=True):
+        if len(extra) != len(items):
+            raise MetricError(f"metric {name!r} returned {len(extra)} details for {len(items)} samples")
+        for i, value, info in zip(ok, values, extra, strict=True):
             scores[i][name] = check_score(name, samples[i].id, value)
+            if info:
+                details[i][name] = info
         for i, pred in enumerate(predictions):
             if pred.error is not None:
                 # errored samples score 0 so they drag the average down instead of silently vanishing
                 scores[i][name] = 0.0
-    return scores
+    return scores, details
 
 
 def run_eval(
@@ -186,15 +196,15 @@ def run_eval(
     t0 = time.perf_counter()
     predictions = generate(model, samples, template, params, concurrency=workers, progress=progress)
     wall = time.perf_counter() - t0
-    scores = score_predictions(metric_objs, samples, predictions)
+    scores, details = score_predictions(metric_objs, samples, predictions)
 
     results = [
         SampleResult(
-            sample_id=s.id, input=s.input, output=p.output, references=s.references, scores=sc,
+            sample_id=s.id, input=s.input, output=p.output, references=s.references, scores=sc, details=dt,
             latency_s=p.latency_s, input_tokens=p.input_tokens, output_tokens=p.output_tokens,
             cached=p.cached, wait_s=p.wait_s, retries=p.retries, error=p.error,
         )
-        for s, p, sc in zip(samples, predictions, scores, strict=True)
+        for s, p, sc, dt in zip(samples, predictions, scores, details, strict=True)
     ]
     aggregates = {name: mean(r.scores[name] for r in results) if results else 0.0 for name in metric_objs}
     return RunResult(

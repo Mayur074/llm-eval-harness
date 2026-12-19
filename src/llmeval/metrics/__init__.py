@@ -3,11 +3,13 @@
     from llmeval.metrics import get_metric, list_metrics
     rouge = get_metric("rouge_l")
     emb = get_metric("embedding_similarity", embedder="hashing")
+    judge = get_metric("judge", model="openai:gpt-4o-mini", rubric="correctness")
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 from .base import (
     FunctionMetric,
@@ -56,6 +58,16 @@ register_metric("rouge_l", RougeLMetric)
 register_metric("rouge_1", lambda: RougeNMetric(1))
 register_metric("rouge_2", lambda: RougeNMetric(2))
 register_metric("embedding_similarity", EmbeddingSimilarityMetric)
+
+
+def _judge(**kwargs: Any) -> Metric:
+    # Imported here because llmeval.judges imports llmeval.metrics.base.
+    from ..judges import PointwiseJudge
+
+    return PointwiseJudge(**kwargs)
+
+
+register_metric("judge", _judge)
 
 __all__ = [
     "BleuMetric",

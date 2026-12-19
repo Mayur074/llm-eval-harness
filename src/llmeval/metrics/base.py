@@ -4,7 +4,9 @@ A metric scores one model output at a time and returns a float in [0, 1],
 higher is better. Metrics declare which sample fields they need
 (`requires`), so the runner can reject a bad config before it calls a
 model and spends money. Metrics that are cheaper in bulk (embedding
-similarity, LLM judges) override `score_batch`.
+similarity, LLM judges) override `score_batch`. A metric can also return
+per-item details (`score_batch_with_details`), which is how judge
+rationales reach the saved run.
 """
 
 from __future__ import annotations
@@ -13,7 +15,7 @@ import math
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from enum import Enum
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from pydantic import BaseModel, ConfigDict
 
@@ -62,6 +64,16 @@ class Metric(ABC):
     def score_batch(self, items: Sequence[MetricInput]) -> list[float]:
         """Score many items. Override when batching is cheaper (embeddings, judges)."""
         return [self.score(item) for item in items]
+
+    def score_batch_with_details(
+        self, items: Sequence[MetricInput]
+    ) -> tuple[list[float], list[dict[str, Any] | None]]:
+        """Scores plus optional per-item details (a judge's rationale and raw score, say).
+
+        The runner calls this one, and saves non-empty details next to each
+        sample's scores. Metrics with nothing to explain keep the default.
+        """
+        return self.score_batch(items), [None] * len(items)
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(name={self.name!r})"
