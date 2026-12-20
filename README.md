@@ -27,7 +27,8 @@ Most LLM projects get judged by "it looked fine when I tried a few prompts." Tha
 | YAML run configs, `llmeval run` / `compare` CLI, run manifests, hash-pinned lock file | done |
 | Concurrent runner, token-bucket rate limiting (RPM + TPM), latency percentiles, token cost, SQLite run index | done |
 | LLM-as-judge: rubric scoring and pairwise comparison with order swapping, JSON repair, Cohen's kappa | done |
-| RAG evals, statistics, regression gates, HTML report | days 7 to 10 |
+| RAG evals: claim-level faithfulness with quote checking, context recall and precision, answer relevance; LLM and offline variants | done |
+| Statistics, regression gates, HTML report | days 8 to 10 |
 
 ## Quick start
 
@@ -235,6 +236,10 @@ save_run(record)
 | `rouge_1`, `rouge_2`, `rouge_l` | ROUGE-N / ROUGE-L F-measure, best over references | references |
 | `embedding_similarity` | cosine to the closest reference, clipped to [0, 1] | references, an embedder |
 | `judge` | an LLM grades the output against a rubric, normalised to [0, 1] | a judge model; references or context if the rubric uses them |
+| `faithfulness` | share of the answer's claims supported by the retrieved context | context; a judge model unless run with the offline parts |
+| `context_recall` | share of the reference answer's claims the context supports | context, references |
+| `context_precision` | average precision of the useful chunks in retrieval order | context, references |
+| `answer_relevance` | similarity of the question to questions generated back from the answer | a judge model, an embedder |
 
 Every metric returns a float in [0, 1] per sample. BLEU and ROUGE are written from scratch and tested against `sacrebleu` and `rouge-score`: on 6,000 synthetic pairs (`python scripts/check_metric_agreement.py --seed {0,1,2}`), the largest difference was 1.1e-16 for BLEU and exactly 0 for ROUGE.
 
@@ -337,6 +342,49 @@ print(summarize(results))  # wins, ties, win rate, consistency, first-position r
 
 Ranges are over seeds 0, 1, 2. This tests the harness, not a real model; real judge bias is experiment 1.
 
+## RAG evaluation
+
+`llmeval.rag` scores retrieval-augmented answers at the level of individual claims, so a low score points at the sentence that caused it. Each metric is built from swappable parts, and every part has an LLM version and an offline one:
+
+| part | LLM | offline (no model) |
+|---|---|---|
+| split text into claims | `LLMClaimExtractor`: atomic, self-contained claims | `SentenceClaimExtractor`: one claim per sentence or list item |
+| check a claim against the context | `LLMClaimVerifier`: supported / contradicted / not_found, with an evidence quote | `LexicalClaimVerifier`: content-word coverage, plus number and negation checks |
+| which chunks were useful | `LLMChunkRelevance` | `LexicalChunkRelevance` |
+
+```yaml
+metrics:
+  - name: faithfulness
+    params: {model: "openai:gpt-4o-mini", cache: .cache/judge.sqlite}
+  - name: faithfulness
+    as: faithfulness_lexical
+    params: {extractor: sentence, verifier: lexical}   # free, deterministic baseline
+  - name: context_recall
+    params: {model: "openai:gpt-4o-mini", cache: .cache/judge.sqlite}
+```
+
+**Quotes are checked.** The LLM verifier has to quote the passage that supports or contradicts each claim, and the harness checks that the quote really appears in the context (ignoring case, punctuation and spacing, with `...` allowed between fragments). Supported claims whose quote can't be found are counted as `n_unverified_support` in the details; with `unquoted_support: reject` they are scored as not found.
+
+**Per-claim details.** Each sample's details list every claim with its verdict, reasoning and evidence, plus the judge calls and tokens the sample cost (`judge_usage`). Claims are checked in batches of 10 per call by default, so a 5-sentence answer costs 2 calls (extract + verify).
+
+**Edge cases are decided, not left to chance.** An answer with no claims ("I don't know") gets `no_claims_score` (1.0 by default: it asserts nothing unsupported) and is marked `no_claims`; answer relevance is where evasive answers lose points, since a noncommittal answer scores 0 there. Context recall reads the first reference only, to keep judge cost linear in the dataset.
+
+`configs/rag_mock.yaml` runs the offline parts on a small hand-written fixture (`data/samples/rag_mini.jsonl`, synthetic answers, one failure mode per sample) and runs in CI. One sample shows why these metrics exist: the answer "Yes, the Great Wall is visible from the Moon" scores token F1 0.78 against the reference "No. The Great Wall is not visible..." and faithfulness 0.
+
+### How good is the offline baseline? (RAGTruth)
+
+`python scripts/ragtruth_lexical_baseline.py --download` runs the offline faithfulness check on the QA part of [RAGTruth](https://github.com/ParticleMedia/RAGTruth), where people marked the hallucinated spans in 5,934 answers from six LLMs. The coverage threshold is picked on the train split and reported on the 900-answer test split, with 95% bootstrap CIs over answers. Full write-up: [experiments/ragtruth_lexical_baseline](experiments/ragtruth_lexical_baseline/README.md).
+
+| test split, threshold 0.40 | value | 95% CI |
+|---|---|---|
+| sentence precision (flagged sentences that people also flagged) | 0.140 | 0.113 to 0.168 |
+| sentence recall | 0.766 | 0.701 to 0.823 |
+| sentence F1 | 0.237 | 0.197 to 0.277 |
+| answer-level AUROC (1 - faithfulness vs "has a hallucination") | 0.681 | 0.646 to 0.716 |
+| answer-level AUROC of answer length alone (a trivial baseline) | 0.729 | 0.684 to 0.773 |
+
+The lexical check catches three quarters of hallucinated sentences but raises about six false alarms for every real one, because it can't follow paraphrase. At the answer level it does not beat answer length, a baseline with no knowledge of the context at all. Averaged per model it does order the six models exactly as the human hallucination rates do, and not in order of answer length. So it is usable for ranking systems and as a baseline for the LLM verifier, not for flagging individual answers.
+
 ## Design notes
 
 - **Best-of-references scoring.** If a sample lists several valid answers, it gets the score of its best match, the same way the SQuAD evaluation script does it.
@@ -351,6 +399,7 @@ Ranges are over seeds 0, 1, 2. This tests the harness, not a real model; real ju
 - **Judges are metrics, not a separate system.** A judge plugs into `run_eval`, configs, the run store and (later) the statistics exactly like F1 does. The only extra is `score_batch_with_details`, a hook any metric can use to save an explanation next to its score.
 - **One repair, then fail.** A judge that can't produce valid JSON after being shown its own mistake usually can't apply the rubric either, so more retries mostly buy cost. Failures raise by default because a silently missing judge score would bias the average.
 - **Swapping fixes attribution, not cost.** `order="both"` doubles judge calls, and a biased judge's real preferences get diluted into ties rather than flipped. The simulation shows a judge with 30% position bias rating the clearly better answer at 0.85 instead of 1.0. That's the honest outcome, and the consistency rate says how much to trust it.
+- **RAG metrics are assembled from parts.** Faithfulness and context recall are the same computation (extract claims, verify against the context) applied to the answer or to the reference. Keeping extraction and verification as separate parts means the offline baseline, the LLM version and any future NLI model share one metric and one set of details, so their scores can be compared sample by sample.
 - **Sampled outputs are not cached by default.** Caching a `temperature > 0` call without a seed would freeze one random draw and hide variance. Greedy and seeded calls are cached. The Anthropic client refuses `seed` rather than ignoring it, since an ignored seed would make the cache treat random output as reproducible.
 
 ## Cache overhead
@@ -394,6 +443,11 @@ src/llmeval/
     pointwise.py  PointwiseJudge (a Metric) and PointwiseVerdict
     pairwise.py   PairwiseJudge, order swapping, summarize, pair_runs
     agreement.py  Cohen's kappa (unweighted, linear, quadratic), percent agreement
+  rag/
+    text.py       sentence splitter, content tokens, number extraction, quote matching
+    prompts.py    claim extraction, claim verification, chunk relevance, question generation
+    components.py claim extractors, claim verifiers, chunk relevance (LLM and offline)
+    metrics.py    faithfulness, context recall, context precision, answer relevance
   models/
     base.py       ModelClient interface, GenerationParams, Completion, MockClient, EchoClient
     errors.py     error taxonomy, HTTP status mapping, Retry-After parsing
@@ -403,9 +457,10 @@ src/llmeval/
     openai_client.py, anthropic_client.py, hf_client.py
     factory.py    make_client("provider:model")
 tests/
-configs/          example run configs (mock, mock judge, OpenAI, local Qwen)
+configs/          example run configs (mock, mock judge, offline RAG, OpenAI, local Qwen)
+experiments/      write-ups with results.json and the command that produced them
 prompts/          prompt templates
-scripts/          cache and concurrency benchmarks, BLEU/ROUGE agreement check, position-bias simulation
+scripts/          benchmarks, BLEU/ROUGE agreement check, position-bias simulation, RAGTruth baseline
 data/samples/
 requirements.lock pinned, hash-checked dependency versions
 .github/workflows/ci.yml

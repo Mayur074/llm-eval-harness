@@ -184,3 +184,40 @@
 - No real judge model was called today (no API keys or model weights reachable from this environment). Experiment 1 will need a real judge: either an API key or Qwen2.5-1.5B-Instruct in Colab.
 
 **Schedule note**: the roadmap's day 6 landed on calendar day 8, so days 7 to 14 have to fit 2026-12-20 to 2026-12-27, one milestone per day.
+
+## Day 7 (2026-12-20): RAG evaluation, plus a first measurement on real human labels
+
+**Built**
+- `llmeval.rag`, a new package with four metrics, all registered by name so YAML configs can use them:
+  - `faithfulness`: split the answer into claims, check each against the retrieved context, score the supported share.
+  - `context_recall`: the same computation on the reference answer (did retrieval find what the answer needed?).
+  - `context_precision`: average precision of the useful chunks, in retrieval order ([useful, not] = 1.0, [not, useful] = 0.5).
+  - `answer_relevance`: the judge writes questions the answer would reply to; score is their mean cosine similarity to the real question, 0 if the judge calls the answer noncommittal.
+- Each metric is assembled from parts, and every LLM part has an offline twin: `LLMClaimExtractor` / `SentenceClaimExtractor`, `LLMClaimVerifier` / `LexicalClaimVerifier`, `LLMChunkRelevance` / `LexicalChunkRelevance`. The offline versions make the metrics runnable in CI with no model and give experiment 2 a free baseline.
+- The LLM verifier labels each claim supported / contradicted / not_found and must quote its evidence. The quote is checked against the context (case, punctuation and spacing ignored, `...` splits it into fragments that must appear in order, whole words only). Unfound quotes are counted as `n_unverified_support`, or downgraded to not_found with `unquoted_support: reject`.
+- Claims are verified 10 per judge call. Replies must number their verdicts exactly 1..n; anything else gets the repair prompt from day 6. Per-sample details list every claim with verdict, reasoning and evidence, plus `judge_usage` (calls, repairs, tokens).
+- The lexical verifier: content-word coverage against single sentences and adjacent sentence pairs within a chunk, plus two hard rules: every number in the claim must be in the passage, and claim and passage must agree on negation.
+- `data/samples/rag_mini.jsonl` (8 hand-written samples, synthetic answers, one failure mode each) and `configs/rag_mock.yaml`, which now runs in CI. `configs/rag_openai.yaml` for a real judge.
+- `scripts/ragtruth_lexical_baseline.py` and `experiments/ragtruth_lexical_baseline/`: the offline faithfulness check against human hallucination labels on RAGTruth.
+- Tests went from 444 to 503 (59 new). RAG tests also pass on Python 3.10.
+
+**Learned**
+- My sentence splitter treated "No." as the abbreviation for "number", so the reference "No. The Great Wall is not visible..." stayed one sentence and the negation check then failed on the word "no". "No.", "Fig." and "p." now only count as abbreviations when a digit follows.
+- A negation check has to go both ways. The first version only required a negated claim to match a negated passage, so "Yes, the Great Wall is visible from the Moon" was supported by "The wall is not visible from the Moon" (88% word coverage). Claim and passage now have to agree on polarity. This rejects a few true matches, which is the right side to err on for a faithfulness check.
+- The lexical verifier still has a false positive I left in the fixture on purpose: "They also store the cell's genetic material" is "supported" by "The nucleus contains most of the cell's genetic material" (75% coverage, pronoun subject dropped as a stopword). Word overlap can't see who the sentence is about.
+- On real data, the free baseline catches 77% of human-labelled hallucinated sentences but only 14% of what it flags is a real hallucination. The surprise: answer length alone separates hallucinated from clean answers better (AUROC 0.729 vs 0.681). Without that trivial baseline I would have reported 0.68 as a decent result. Mean faithfulness per model still ranks the six models in exactly the human order, and not in length order, so it is a system-ranking tool, not a per-answer detector.
+- The best coverage threshold on the train split was 0.4, far below the 0.75 default I picked by hand on toy sentences. I chose the threshold on train and reported test once; the improvements suggested by reading test errors (ignore "(Passage 2)" citation markers, drop framing sentences) are written down as next steps to be tuned on train, not applied to the test number.
+
+**Tools added**
+- No new dependencies. RAG judges reuse `JudgeCaller` (parsing, repair), `ModelClient` wrappers (cache, retry, rate limit) and the embedder from day 3.
+- RAGTruth (Niu et al., ACL 2024, MIT licence) as the first real human-labelled dataset, downloaded from GitHub with sha256-pinned files into a git-ignored `data/external/`.
+
+**Numbers**
+- Offline RAG config (`llmeval run configs/rag_mock.yaml`, 8 synthetic samples): faithfulness 0.4375, context recall 0.9375, context precision 0.8125, token F1 0.6334. Pinned in a test. The flipped-negation sample scores F1 0.78 and faithfulness 0.
+- RAGTruth QA (`python scripts/ragtruth_lexical_baseline.py --download`), threshold 0.4 chosen on 5,034 train answers, reported on 900 test answers / 5,681 sentences (364 human-labelled hallucinated), 95% bootstrap CIs over answers (1,000 resamples, seed 0):
+  - sentence precision 0.140 [0.113, 0.168], recall 0.766 [0.701, 0.823], F1 0.237 [0.197, 0.277]
+  - answer AUROC 0.681 [0.646, 0.716]; answer length alone 0.729 [0.684, 0.773]
+  - mean faithfulness per model, GPT-4 0.888, GPT-3.5 0.709, Mistral-7B 0.640, Llama-2-70B 0.592, Llama-2-13B 0.514, Llama-2-7B 0.450, same order as the human hallucination rates (0.007 to 0.347)
+  - 110 s on 2 vCPUs, Python 3.13.
+- In a sample of 25 false positives: 7 framing sentences, 3 citation-marker number mismatches, 15 paraphrase or synthesis.
+- No LLM judge was called today (no API keys or model weights reachable from this environment). The bootstrap here is inline in the script; it moves to `llmeval.stats` tomorrow.
