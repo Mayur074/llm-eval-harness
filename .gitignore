@@ -9,3 +9,4 @@ build/
 dist/
 runs/
 .cache/
+data/external/

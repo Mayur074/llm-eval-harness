@@ -1,0 +1,151 @@
+{
+  "dataset": {
+    "name": "RAGTruth QA",
+    "url": "https://raw.githubusercontent.com/ParticleMedia/RAGTruth/main/dataset/",
+    "sha256": {
+      "response.jsonl": "e4c2e4ac24fff676d8984cc61c35d791612fadc58015335d97dd632375e18073",
+      "source_info.jsonl": "0dffc26ea9f3c1c3d7c7e8336b56ef1646e3cec876edffcca3c9c624d12d578b"
+    }
+  },
+  "metric": "faithfulness(extractor=sentence, verifier=lexical)",
+  "threshold_sweep_train": {
+    "0.2": {
+      "sentence_f1": 0.288596649252387,
+      "response_auroc": 0.634450570103997
+    },
+    "0.3": {
+      "sentence_f1": 0.3175511371763696,
+      "response_auroc": 0.6525306426291855
+    },
+    "0.4": {
+      "sentence_f1": 0.31802120141342755,
+      "response_auroc": 0.6597981787627969
+    },
+    "0.5": {
+      "sentence_f1": 0.30954264915334706,
+      "response_auroc": 0.6550103370504949
+    },
+    "0.6": {
+      "sentence_f1": 0.290491861602775,
+      "response_auroc": 0.6511016052831357
+    },
+    "0.7": {
+      "sentence_f1": 0.2703131193024177,
+      "response_auroc": 0.6319607413194572
+    },
+    "0.75": {
+      "sentence_f1": 0.26289833080424885,
+      "response_auroc": 0.626309451859932
+    },
+    "0.8": {
+      "sentence_f1": 0.25227930923522474,
+      "response_auroc": 0.6128116777346198
+    },
+    "0.9": {
+      "sentence_f1": 0.22878601407428445,
+      "response_auroc": 0.5804125791401638
+    },
+    "1.0": {
+      "sentence_f1": 0.22053484995159728,
+      "response_auroc": 0.5584373180421147
+    }
+  },
+  "chosen_threshold": 0.4,
+  "test": {
+    "n_responses": 900,
+    "n_hallucinated_responses": 160,
+    "n_sentences": 5681,
+    "n_hallucinated_sentences": 364,
+    "n_unmatched_sentences": 0,
+    "sentence": {
+      "precision": 0.14006024096385541,
+      "recall": 0.7664835164835165,
+      "f1": 0.23684210526315788,
+      "tp": 279,
+      "fp": 1713,
+      "fn": 85
+    },
+    "sentence_flagged_refusals": 85,
+    "sentence_excluding_refusals": {
+      "precision": 0.14630309386470897,
+      "recall": 0.7664835164835165,
+      "f1": 0.24570673712021138,
+      "tp": 279,
+      "fp": 1628,
+      "fn": 85
+    },
+    "response_auroc": 0.6810979729729729,
+    "length_only_auroc": 0.7293158783783784,
+    "by_model": {
+      "gpt-3.5-turbo-0613": {
+        "n": 150,
+        "hallucination_rate": 0.03333333333333333,
+        "mean_faithfulness": 0.7086926406926407,
+        "mean_sentences": 3.6,
+        "within_model_auroc": 0.5910344827586207
+      },
+      "gpt-4-0613": {
+        "n": 150,
+        "hallucination_rate": 0.006666666666666667,
+        "mean_faithfulness": 0.8883121693121693,
+        "mean_sentences": 5.253333333333333,
+        "within_model_auroc": 0.32550335570469796
+      },
+      "llama-2-13b-chat": {
+        "n": 150,
+        "hallucination_rate": 0.24,
+        "mean_faithfulness": 0.5138430286030905,
+        "mean_sentences": 7.66,
+        "within_model_auroc": 0.6414473684210527
+      },
+      "llama-2-70b-chat": {
+        "n": 150,
+        "hallucination_rate": 0.23333333333333334,
+        "mean_faithfulness": 0.5918926230574837,
+        "mean_sentences": 6.986666666666666,
+        "within_model_auroc": 0.7207453416149069
+      },
+      "llama-2-7b-chat": {
+        "n": 150,
+        "hallucination_rate": 0.3466666666666667,
+        "mean_faithfulness": 0.44982834232592617,
+        "mean_sentences": 9.58,
+        "within_model_auroc": 0.5144230769230769
+      },
+      "mistral-7B-instruct": {
+        "n": 150,
+        "hallucination_rate": 0.20666666666666667,
+        "mean_faithfulness": 0.6401776807070925,
+        "mean_sentences": 4.793333333333333,
+        "within_model_auroc": 0.5574681485497425
+      }
+    },
+    "ci95": {
+      "auroc": [
+        0.645964765510189,
+        0.7163906386172634
+      ],
+      "length_only_auroc": [
+        0.6840265303728978,
+        0.7725277781840335
+      ],
+      "sentence_f1": [
+        0.19698385370939422,
+        0.27730437872908836
+      ],
+      "sentence_precision": [
+        0.11331154191388271,
+        0.16827089294229852
+      ],
+      "sentence_recall": [
+        0.7013601262422777,
+        0.8233804430863255
+      ]
+    }
+  },
+  "n_boot": 1000,
+  "seed": 0,
+  "seconds": 110.7,
+  "python": "3.13.18",
+  "machine": "x86_64"
+}
