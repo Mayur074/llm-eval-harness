@@ -1,0 +1,23 @@
+# RAG metrics with an LLM judge. Needs OPENAI_API_KEY in the environment.
+# llmeval run configs/rag_openai.yaml
+name: rag-openai
+description: Claim-level faithfulness, context recall/precision and answer relevance with gpt-4o-mini as judge.
+model:
+  spec: openai:gpt-4o-mini
+dataset:
+  path: ../data/samples/rag_mini.jsonl
+metrics:
+  - name: faithfulness
+    params: {model: "openai:gpt-4o-mini", cache: ../.cache/judge.sqlite}
+  - name: faithfulness
+    as: faithfulness_lexical
+    params: {extractor: sentence, verifier: lexical}
+  - name: context_recall
+    params: {model: "openai:gpt-4o-mini", cache: ../.cache/judge.sqlite}
+  - name: context_precision
+    params: {model: "openai:gpt-4o-mini", cache: ../.cache/judge.sqlite}
+  - name: answer_relevance
+    params: {model: "openai:gpt-4o-mini", embedder: st, cache: ../.cache/judge.sqlite}
+template: "Answer the question using only the context.\n\nContext:\n{context}\n\nQuestion: {input}\nAnswer:"
+params: {temperature: 0.0, max_tokens: 200}
+seed: 0

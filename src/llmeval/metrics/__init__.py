@@ -69,6 +69,22 @@ def _judge(**kwargs: Any) -> Metric:
 
 register_metric("judge", _judge)
 
+
+def _rag(cls_name: str) -> Callable[..., Metric]:
+    # Same import-cycle reason as above: llmeval.rag builds on llmeval.judges.
+    def factory(**kwargs: Any) -> Metric:
+        from .. import rag
+
+        return getattr(rag, cls_name)(**kwargs)  # type: ignore[no-any-return]
+
+    return factory
+
+
+register_metric("faithfulness", _rag("FaithfulnessMetric"))
+register_metric("context_recall", _rag("ContextRecallMetric"))
+register_metric("context_precision", _rag("ContextPrecisionMetric"))
+register_metric("answer_relevance", _rag("AnswerRelevanceMetric"))
+
 __all__ = [
     "BleuMetric",
     "Embedder",

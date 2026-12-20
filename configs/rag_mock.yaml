@@ -1,0 +1,34 @@
+# RAG metrics, fully offline. The dataset (data/samples/rag_mini.jsonl) is a small
+# hand-written fixture with synthetic answers, built so each failure mode shows up once:
+# a wrong number (rag-1, rag-5), a dropped negation (rag-4), an abstention (rag-7),
+# an answer that ignores the right passage (rag-8).
+# The mock model ignores its prompt and returns canned answers keyed by question,
+# so the template is just the question here. With a real model use
+# configs/rag_openai.yaml, whose template puts the retrieved passages in the prompt.
+# llmeval run configs/rag_mock.yaml
+name: rag-mock
+description: Claim-level faithfulness and context metrics with lexical parts. No network, no keys.
+model:
+  spec: mock:rag
+  kwargs:
+    default: "I don't know."
+    answers:
+      "When did the Eiffel Tower open and how tall was it?": "The Eiffel Tower opened in 1889. It was 324 metres tall when it opened."
+      "Who designed the Eiffel Tower?": "Its design was credited to engineers Maurice Koechlin and Emile Nouguier, who worked for Gustave Eiffel's company."
+      "What is the boiling point of water at sea level?": "At sea level, water boils at 100 degrees Celsius (212 degrees Fahrenheit)."
+      "Is the Great Wall of China visible from the Moon with the naked eye?": "Yes, the Great Wall of China is visible from the Moon with the naked eye."
+      "Which planet has the most confirmed moons?": "Saturn has the most moons of any planet, with a total of 164."
+      "What does the mitochondrion do in a cell?": "Mitochondria generate most of the cell's supply of ATP. They also store the cell's genetic material."
+      "What is the capital of Australia?": "Sydney is the capital of Australia."
+dataset:
+  path: ../data/samples/rag_mini.jsonl
+metrics:
+  - name: faithfulness
+    params: {extractor: sentence, verifier: lexical}
+  - name: context_recall
+    params: {extractor: sentence, verifier: lexical}
+  - name: context_precision
+    params: {relevance: lexical}
+  - f1
+template: "{input}"
+seed: 0
