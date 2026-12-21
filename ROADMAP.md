@@ -15,7 +15,7 @@ Every day ends with working code, passing tests, and a note in [PROGRESS.md](PRO
 | 5 | Concurrent execution with a concurrency limit (a thread pool, see DESIGN notes in the README for why not asyncio, plus `arun_eval` for async callers) and token-bucket rate limiting on RPM and TPM; a results store (run directories + SQLite index); token cost and p50/p95 latency tracking **Done 2026-12-18** |
 | 6 | LLM-as-judge: rubric prompts, structured JSON output with schema validation and repair, pointwise and pairwise modes, order swapping with position-bias stats, Cohen's kappa **Done 2026-12-19** |
 | 7 | RAG evaluation: claim-level faithfulness (split the answer into claims, check each against the context), context precision/recall, answer relevance. Added: offline lexical parts for every LLM part, evidence-quote checking, and a measured baseline on RAGTruth **Done 2026-12-20** |
-| 8 | Statistics: bootstrap confidence intervals, a paired permutation test for A vs B, minimum detectable effect for a given dataset size |
+| 8 | Statistics: bootstrap confidence intervals, a paired permutation test for A vs B, minimum detectable effect for a given dataset size. Added: Wilson intervals for 0/1 metrics, clustered bootstrap, Holm correction, Diebold-Mariano for the forecasting project, and a simulation check of coverage, test size and power **Done 2026-12-21** |
 | 9 | Regression gates: compare a run to a baseline and fail when a metric drops beyond its CI; GitHub Actions workflow running a small eval suite on every PR |
 | 10 | Static HTML report: aggregate table with CIs, per-slice breakdowns (by metadata tag), worst-sample drill-down, judge rationales |
 | 11 to 13 | Experiments (below) |
@@ -29,7 +29,7 @@ Each one runs end to end with the harness and reports real numbers, not projecti
 
 1. **Is the judge biased?** Measure position bias (does swapping A and B flip the verdict?) and verbosity bias (does a padded answer win more often?). Then check agreement with human preference labels from a public dataset, reported as Cohen's kappa.
 2. **Do the metrics agree with people?** Compute Spearman correlation between each metric (EM, F1, ROUGE-L, embedding similarity, judge score) and human ratings on a public dataset. Which cheap metric is a good enough proxy? For RAG: the offline faithfulness baseline is already measured on RAGTruth (day 7, [write-up](experiments/ragtruth_lexical_baseline/README.md)); the experiment adds the LLM verifier on the same test split, compared on the same answers.
-3. **How many samples do you need?** Use bootstrap analysis to show how CI width shrinks with dataset size, and how big a difference between two prompts you can actually detect with 50, 200 or 1000 samples.
+3. **How many samples do you need?** Use bootstrap analysis to show how CI width shrinks with dataset size, and how big a difference between two prompts you can actually detect with 50, 200 or 1000 samples. The day 8 calibration check found the normal-approximation MDE optimistic for 0/1 scores (power 0.74 instead of 0.80 at n = 100), so this experiment estimates power by resampling real paired differences instead of trusting the formula.
 
 Models: small open models that run on CPU or free Colab (for example Qwen2.5-0.5B/1.5B-Instruct), so anyone can reproduce the results without paid API keys. API backends are supported but optional.
 

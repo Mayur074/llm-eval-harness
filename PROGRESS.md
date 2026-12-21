@@ -221,3 +221,43 @@
   - 110 s on 2 vCPUs, Python 3.13.
 - In a sample of 25 false positives: 7 framing sentences, 3 citation-marker number mismatches, 15 paraphrase or synthesis.
 - No LLM judge was called today (no API keys or model weights reachable from this environment). The bootstrap here is inline in the script; it moves to `llmeval.stats` tomorrow.
+
+## Day 8 (2026-12-21): statistics
+
+**Built**
+- `llmeval.stats`, a new package that needs only numpy:
+  - `bootstrap_ci`: CI for a mean, vectorized (resamples drawn in chunks of about 1M indices), BCa by default with percentile as an option. With `clusters=` it resamples whole groups and the estimate is the ratio of sums, for rows that aren't independent.
+  - `bootstrap_stat`: CI for any statistic. It receives resampled unit indices, so AUROC or sentence-level precision over resampled answers works the same way. Undefined resamples (AUROC with one class) are counted in `n_invalid` and skipped.
+  - BCa is done by hand: bias correction z0 with ties counted half (matters for 0/1 scores, where many resamples equal the estimate), acceleration from the jackknife (computed in closed form for the mean). When BCa is undefined it falls back to percentile and `Interval.method` says so.
+  - `wilson_ci` for proportions. `metric_intervals(run)` picks Wilson for metrics whose scores are all 0/1 and the bootstrap otherwise.
+  - `paired_permutation_test`: sign-flip test on per-sample differences, exact enumeration up to 16 non-zero differences (hard cap 20), Monte Carlo with the (count + 1) / (B + 1) estimate above. `paired_bootstrap_ci`, `holm_adjust`.
+  - `minimum_detectable_effect`, `required_sample_size`, `ci_halfwidth`, `mde_table` (normal approximation for paired designs).
+  - `diebold_mariano` with the Harvey-Leybourne-Newbold correction and a Bartlett-weight fallback when the truncated long-run variance goes negative. Not needed for eval, but the grid forecasting project (project 4) will import it rather than copy it.
+  - Student's t without scipy: regularized incomplete beta by continued fraction (modified Lentz).
+- `compare_runs` now gives each metric a paired bootstrap CI on the delta, a permutation p-value and a Holm-adjusted p-value; `MetricDelta.significant` uses the adjusted one. `llmeval compare` gained `--confidence`, `--n-resamples`, `--seed`, and prints a note under 30 paired samples.
+- `llmeval run` prints a 95% CI next to every aggregate.
+- New `llmeval power RUN_A [RUN_B] --sizes ...`: MDE and CI half-width per metric from the per-sample differences of two pilot runs (or CI half-width alone from one run).
+- `scripts/ragtruth_lexical_baseline.py` now uses `bootstrap_stat` instead of its own loop.
+- `scripts/check_stats_calibration.py` and `experiments/stats_calibration/`: coverage, test size and power checked by simulation.
+- scipy added to the dev extra only, for reference checks in tests; lock regenerated (only scipy and nothing else changed).
+- Tests went from 503 to 575. The locked install passes all 575 on Python 3.12 in a fresh venv.
+
+**Learned**
+- A bootstrap can't fix a sample with no variation. The calibration check found 65.6% coverage for a "95%" CI at n = 10 and 90% accuracy, for BCa, percentile and the normal interval alike. The cause is simple once seen: 0.9^10 = 35% of such evals get everything right, every resample is identical, and the interval collapses to [1, 1]. The Wilson interval gave 93.7% on the same simulated evals, so 0/1 metrics now get Wilson automatically.
+- The normal-approximation MDE overpromises. Setting the true difference equal to the reported MDE, the permutation test found it 65.9%, 73.5% and 78.0% of the time at n = 30, 100 and 500, not 80%. Same root cause as the test's conservativeness (false positive rate 1.1% to 3.5% instead of 5%): with 0/1 scores only discordant pairs count, and few of them give a coarse p-value. Experiment 3 will estimate power by resampling real differences instead of trusting the formula.
+- On the 8-sample demo, `compare` showed a bootstrap CI of [+0.125, +0.75] (excludes 0) next to an exact p of 0.25 (3 of 3 discordant pairs: 2/2³). Both are computed correctly; the percentile bootstrap undercovers at tiny n because the chance that a resample draws none of the three 1s is (5/8)^8 = 2.3%, under the 2.5% tail. The small-sample note now says to go by the p-value.
+- Two bugs found by tests: `required_sample_size` returned 21 for an n that is exactly 20, because the squared formula gives 20.000000000000004 and `ceil` rounds it up (fixed with a 1e-9 tolerance). And a degenerate bootstrap (all resamples equal) was labelled "bca" although no correction was applied; it now says "percentile".
+- Making both bootstrap entry points draw from the same random stream paid off: the vectorized mean and the generic per-statistic path give identical intervals for the same seed (a test checks it), and the refactored RAGTruth script reproduced the day 7 CIs exactly. One bound differed in the 17th digit (0.19698385370939422 vs ...425), from `np.quantile` vs `np.nanpercentile` rounding, so the committed results file was left as is.
+- For 0/1 scores the sign-flip test *is* the exact McNemar test, and Diebold-Mariano with horizon 1 *is* the paired t-test. Both are now tests against scipy (`binomtest`, `ttest_rel`), and both matched to 1e-8 or better (McNemar to 1e-12). Equivalences like these make better tests than hand-computed examples.
+
+**Tools added**
+- No new runtime dependencies. `statistics.NormalDist` (standard library) for the normal quantiles; the t distribution is implemented in under 100 lines rather than pulling scipy (about 40 MB) into every install of the harness.
+- `scipy` in the dev extra, used only as a reference implementation in tests (t distribution, incomplete beta, BCa, Wilson, binomial test, paired t-test).
+
+**Numbers** (simulation, no model involved; `python scripts/check_stats_calibration.py --trials 2000`, 75 s on 2 vCPUs, Intel Xeon 2.10 GHz, Python 3.13.18)
+- 95% CI coverage over 2,000 simulated evals per cell (Monte Carlo SE 0.005): at n = 100 and 500, BCa covered 0.939 to 0.963 across accuracy at 50% and 90%, F1-like scores and a skewed 1 to 5 judge score. At n = 10: judge score BCa 0.883, percentile 0.864, normal 0.861; F1-like BCa 0.960, percentile 0.922; accuracy at 90%: 0.656 for all three, Wilson 0.937.
+- Permutation test false positive rate at alpha 0.05 under the null: 0.011 (n = 20), 0.030 (n = 50), 0.035 (n = 200).
+- Power at the reported MDE (30% discordance): n = 30, MDE 0.249, power 0.659; n = 100, 0.148, 0.735; n = 500, 0.068, 0.780.
+- Reference checks: t tail probabilities within 1e-9 relative of scipy over 7 df values x 11 t values; exact sign-flip p-values equal scipy's exact binomial test on 40 random 0/1 pairs.
+- RAGTruth baseline rerun with the new code: same CIs as day 7 (AUROC 0.681 [0.646, 0.716], sentence F1 0.237 [0.197, 0.277]); 136 s this time against 110 s on day 7, because the generic path recomputes precision, recall and F1 on separate passes over the same draws.
+- No real model was called today (no API keys or model weights reachable from this environment).

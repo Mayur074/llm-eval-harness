@@ -1,0 +1,198 @@
+{
+  "command": "python scripts/check_stats_calibration.py --trials 2000 --sizes 10 30 100 500 --n-resamples 1000 --n-permutations 1000 --seed 0",
+  "settings": {
+    "trials": 2000,
+    "sizes": [
+      10,
+      30,
+      100,
+      500
+    ],
+    "n_resamples": 1000,
+    "n_permutations": 1000,
+    "seed": 0
+  },
+  "monte_carlo_se_at_0.95": 0.004873397172404482,
+  "runtime_s": 75.3,
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "machine": "x86_64",
+  "results": {
+    "coverage": {
+      "accuracy_p0.5": {
+        "10": {
+          "coverage_bca": 0.985,
+          "coverage_percentile": 0.976,
+          "coverage_normal": 0.8995,
+          "coverage_wilson": 0.981,
+          "mean_width_bca": 0.574608721655963,
+          "mean_width_percentile": 0.5778549999999998,
+          "mean_width_normal": 0.6187173676414154,
+          "mean_width_wilson": 0.5074182758203135
+        },
+        "30": {
+          "coverage_bca": 0.9725,
+          "coverage_percentile": 0.9615,
+          "coverage_normal": 0.961,
+          "coverage_wilson": 0.961,
+          "mean_width_bca": 0.34600877432028027,
+          "mean_width_percentile": 0.34140249999999994,
+          "mean_width_normal": 0.3579987463822514,
+          "mean_width_wilson": 0.33204461000731567
+        },
+        "100": {
+          "coverage_bca": 0.9595,
+          "coverage_percentile": 0.9545,
+          "coverage_normal": 0.94,
+          "coverage_wilson": 0.94,
+          "mean_width_bca": 0.19362802851894456,
+          "mean_width_percentile": 0.19378587499999997,
+          "mean_width_normal": 0.19595534089217245,
+          "mean_width_wilson": 0.1913701895849686
+        },
+        "500": {
+          "coverage_bca": 0.9535,
+          "coverage_percentile": 0.9585,
+          "coverage_normal": 0.949,
+          "coverage_wilson": 0.949,
+          "mean_width_bca": 0.08711495258028584,
+          "mean_width_percentile": 0.087084925,
+          "mean_width_normal": 0.08765405805783508,
+          "mean_width_wilson": 0.08723255686620754
+        }
+      },
+      "accuracy_p0.9": {
+        "10": {
+          "coverage_bca": 0.6565,
+          "coverage_percentile": 0.657,
+          "coverage_normal": 0.657,
+          "coverage_wilson": 0.937,
+          "mean_width_bca": 0.3166338639418935,
+          "mean_width_percentile": 0.25372749999999994,
+          "mean_width_normal": 0.29860404880268127,
+          "mean_width_wilson": 0.3699570019921392
+        },
+        "30": {
+          "coverage_bca": 0.951,
+          "coverage_percentile": 0.9535,
+          "coverage_normal": 0.817,
+          "coverage_wilson": 0.976,
+          "mean_width_bca": 0.2200625083566646,
+          "mean_width_percentile": 0.1930145833333333,
+          "mean_width_normal": 0.205248894311926,
+          "mean_width_wilson": 0.21520674832758693
+        },
+        "100": {
+          "coverage_bca": 0.9625,
+          "coverage_percentile": 0.9505,
+          "coverage_normal": 0.921,
+          "coverage_wilson": 0.9325,
+          "mean_width_bca": 0.11806583575477912,
+          "mean_width_percentile": 0.11406799999999996,
+          "mean_width_normal": 0.11608623315774881,
+          "mean_width_wilson": 0.11734088983181527
+        },
+        "500": {
+          "coverage_bca": 0.9555,
+          "coverage_percentile": 0.954,
+          "coverage_normal": 0.942,
+          "coverage_wilson": 0.956,
+          "mean_width_bca": 0.052553596811286254,
+          "mean_width_percentile": 0.05218642500000003,
+          "mean_width_normal": 0.052550028108547385,
+          "mean_width_wilson": 0.052654084320490666
+        }
+      },
+      "f1_like": {
+        "10": {
+          "coverage_bca": 0.9595,
+          "coverage_percentile": 0.922,
+          "coverage_normal": 0.919,
+          "mean_width_bca": 0.5075187461877015,
+          "mean_width_percentile": 0.4994130365321512,
+          "mean_width_normal": 0.533339208033936
+        },
+        "30": {
+          "coverage_bca": 0.9535,
+          "coverage_percentile": 0.939,
+          "coverage_normal": 0.9395,
+          "mean_width_bca": 0.3028778024816461,
+          "mean_width_percentile": 0.3021022832047663,
+          "mean_width_normal": 0.3092408018061818
+        },
+        "100": {
+          "coverage_bca": 0.953,
+          "coverage_percentile": 0.949,
+          "coverage_normal": 0.9485,
+          "mean_width_bca": 0.168117263381793,
+          "mean_width_percentile": 0.168055881174497,
+          "mean_width_normal": 0.16975908770266154
+        },
+        "500": {
+          "coverage_bca": 0.9385,
+          "coverage_percentile": 0.937,
+          "coverage_normal": 0.9405,
+          "mean_width_bca": 0.07548025327522108,
+          "mean_width_percentile": 0.07548080554426836,
+          "mean_width_normal": 0.07587766731973088
+        }
+      },
+      "judge_1to5_skewed": {
+        "10": {
+          "coverage_bca": 0.8835,
+          "coverage_percentile": 0.8635,
+          "coverage_normal": 0.861,
+          "mean_width_bca": 1.3064690647895545,
+          "mean_width_percentile": 1.2255699999999996,
+          "mean_width_normal": 1.3174045075523904
+        },
+        "30": {
+          "coverage_bca": 0.939,
+          "coverage_percentile": 0.925,
+          "coverage_normal": 0.9225,
+          "mean_width_bca": 0.7797469822100583,
+          "mean_width_percentile": 0.7571554166666665,
+          "mean_width_normal": 0.7781212869528527
+        },
+        "100": {
+          "coverage_bca": 0.949,
+          "coverage_percentile": 0.948,
+          "coverage_normal": 0.94,
+          "mean_width_bca": 0.43091805335551303,
+          "mean_width_percentile": 0.42712262499999987,
+          "mean_width_normal": 0.4313782839928933
+        },
+        "500": {
+          "coverage_bca": 0.9555,
+          "coverage_percentile": 0.956,
+          "coverage_normal": 0.9555,
+          "mean_width_bca": 0.19357492629498285,
+          "mean_width_percentile": 0.19320874999999993,
+          "mean_width_normal": 0.193927919184055
+        }
+      }
+    },
+    "permutation_size": {
+      "20": 0.011,
+      "50": 0.03,
+      "200": 0.0355
+    },
+    "permutation_power_at_mde": {
+      "30": {
+        "mde": 0.24942383353071626,
+        "sd_diff": 0.48763485444217536,
+        "simulated_power": 0.6595
+      },
+      "100": {
+        "mde": 0.14775991939267916,
+        "sd_diff": 0.5274154019566256,
+        "simulated_power": 0.735
+      },
+      "500": {
+        "mde": 0.06809217635372856,
+        "sd_diff": 0.5434735094918728,
+        "simulated_power": 0.78
+      }
+    }
+  }
+}

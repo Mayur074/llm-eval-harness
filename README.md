@@ -11,7 +11,7 @@ Most LLM projects get judged by "it looked fine when I tried a few prompts." Tha
 - load a dataset (JSONL or CSV)
 - run any model behind one interface
 - score with lexical metrics, embedding similarity, LLM-as-judge and RAG metrics
-- compare runs and catch regressions before they ship
+- compare runs with confidence intervals and paired significance tests, and catch regressions before they ship
 
 ## Status
 
@@ -28,7 +28,8 @@ Most LLM projects get judged by "it looked fine when I tried a few prompts." Tha
 | Concurrent runner, token-bucket rate limiting (RPM + TPM), latency percentiles, token cost, SQLite run index | done |
 | LLM-as-judge: rubric scoring and pairwise comparison with order swapping, JSON repair, Cohen's kappa | done |
 | RAG evals: claim-level faithfulness with quote checking, context recall and precision, answer relevance; LLM and offline variants | done |
-| Statistics, regression gates, HTML report | days 8 to 10 |
+| Statistics: bootstrap CIs (BCa, clustered), Wilson intervals, paired permutation test, Holm correction, power/MDE, Diebold-Mariano | done |
+| Regression gates, HTML report | days 9 and 10 |
 
 ## Quick start
 
@@ -68,16 +69,19 @@ llmeval run configs/capitals_mock.yaml --dry-run   # validate config, data and m
 llmeval run configs/capitals_mock.yaml
 ```
 ```
-run capitals-mock-20261218T125345Z-c86085cc: 8 samples, 0 errors, 0 cached, 0.01s
-  exact_match  0.3750
-  f1           0.3750
-  rouge_l      0.3750
-  emb_hashing  0.3874
-  8 model calls, concurrency 1, 119088.4 samples/s, 0 retries
+run capitals-mock-20261221T125650Z-c86085cc: 8 samples, 0 errors, 0 cached, 0.01s
+                 mean  95% CI (n=8; Wilson for 0/1 metrics, else bootstrap)
+  exact_match  0.3750  [0.1368, 0.6943]
+  f1           0.3750  [0.1368, 0.6943]
+  rouge_l      0.3750  [0.1368, 0.6943]
+  emb_hashing  0.3874  [0.1300, 0.7550]
+  8 model calls, concurrency 1, 144806.9 samples/s, 0 retries
   latency (model): p50 0.0 ms, p95 0.0 ms, max 0.0 ms over 8 calls
   tokens: 64 in, 17 out
-saved to runs/capitals-mock-20261218T125345Z-c86085cc
+saved to runs/capitals-mock-20261221T125650Z-c86085cc
 ```
+
+The interval is the point of that output: 3 right out of 8 is consistent with a true accuracy anywhere from 14% to 69%.
 
 The mock answers instantly, so the throughput and latency lines say nothing here. [Measured effect](#measured-effect) below has numbers with a simulated model latency.
 
@@ -114,11 +118,28 @@ Compare two runs (B against baseline A). Means are recomputed over the samples b
 llmeval compare runs/capitals-echo-... runs/capitals-mock-...
 ```
 ```
-metric                          A        B     B - A  B wins  A wins  ties
---------------------------------------------------------------------------
-emb_hashing                0.0157   0.3874   +0.3717       5       1     2
-exact_match                0.0000   0.3750   +0.3750       3       0     5
+metric                          A        B     B - A                95% CI       p  p (Holm)  B wins  A wins  ties
+------------------------------------------------------------------------------------------------------------------
+emb_hashing                0.0157   0.3874   +0.3717    [+0.1041, +0.7500]  0.1562    0.6250       5       1     2
+exact_match                0.0000   0.3750   +0.3750    [+0.1250, +0.7500]  0.2500    0.7500       3       0     5
+...
+note: only 8 paired samples. The bootstrap CI is too narrow at this size and can exclude 0 when the exact test says otherwise; go by the p-value.
 ```
+
+Each row has a paired bootstrap CI on B - A, a two-sided paired permutation p-value and the Holm-adjusted p-value across the metrics in the table (see [Statistics](#statistics)). `--confidence`, `--n-resamples` and `--seed` control the bootstrap.
+
+How many samples would make that comparison conclusive? `llmeval power` uses the per-sample differences of two pilot runs:
+
+```bash
+llmeval power runs/capitals-echo-... runs/capitals-mock-... --sizes 50 200 1000
+```
+```
+metric                        sd  MDE / CI half-width at n =
+                                                50             200            1000
+exact_match                0.518     0.205 / 0.143   0.103 / 0.072   0.046 / 0.032
+```
+
+With this spread of differences, 200 questions detect a 10-point accuracy difference with 80% power. With one run it reports only the CI half-width at each size.
 
 List saved runs, newest first, from the run index (`--model`, `--name`, `--limit`, `--json`; `--rebuild` re-indexes the directories):
 
@@ -385,6 +406,50 @@ metrics:
 
 The lexical check catches three quarters of hallucinated sentences but raises about six false alarms for every real one, because it can't follow paraphrase. At the answer level it does not beat answer length, a baseline with no knowledge of the context at all. Averaged per model it does order the six models exactly as the human hallucination rates do, and not in order of answer length. So it is usable for ranking systems and as a baseline for the LLM verifier, not for flagging individual answers.
 
+## Statistics
+
+`llmeval.stats` needs only numpy, and every function takes plain arrays, so it works on scores from anywhere (the multi-agent and fine-tuning projects import it directly).
+
+| function | what it's for |
+|---|---|
+| `bootstrap_ci(values, clusters=None, method="bca")` | CI for a mean. Vectorized. `clusters` resamples whole groups when rows aren't independent (several questions per document) |
+| `bootstrap_stat(statistic, n_units)` | CI for any statistic (AUROC, precision). The statistic receives resampled unit indices, so several arrays stay aligned |
+| `wilson_ci(successes, n)` | CI for a proportion; used automatically for 0/1 metrics |
+| `paired_permutation_test(a, b)` | sign-flip test on per-sample differences; exact up to 16 non-zero differences, Monte Carlo above. For 0/1 scores it is the exact McNemar test |
+| `paired_bootstrap_ci(a, b)` | CI for the mean difference, resampling pairs together |
+| `holm_adjust(p_values)` | family-wise correction when several metrics are tested on the same two runs |
+| `minimum_detectable_effect`, `required_sample_size`, `mde_table` | normal-approximation power analysis for paired comparisons |
+| `diebold_mariano(loss_a, loss_b, horizon)` | equal-accuracy test for two forecasts with autocorrelated errors, with the Harvey-Leybourne-Newbold correction (used by the grid forecasting project) |
+
+```python
+from llmeval.stats import bootstrap_ci, paired_permutation_test
+
+ci = bootstrap_ci(run_b_f1)                         # Interval(estimate, low, high, method, ...)
+test = paired_permutation_test(run_a_f1, run_b_f1)  # SignificanceResult(statistic=mean(b - a), p_value, ...)
+```
+
+Why these choices:
+
+- **Paired, not two independent CIs.** Two systems answer the same questions, and the questions vary in difficulty far more than the systems do. Testing per-sample differences removes that shared variance; checking whether two separate CIs overlap throws it away and misses real differences.
+- **A permutation test, not a t-test.** Eval scores are bounded, discrete and often piled up at 0 and 1. The sign-flip test needs only that, under "no difference", each paired difference is as likely to be positive as negative.
+- **BCa as the default bootstrap.** It corrects the percentile interval for bias and skew. On a skewed 1 to 5 judge score at n = 10 it covered 0.883 against 0.864 for percentile.
+- **Wilson for 0/1 metrics.** A bootstrap of 10 correct answers out of 10 has nothing to resample and returns [1, 1].
+- **Holm, not Bonferroni.** Same guarantee (family-wise error) with more power, and no independence assumption between metrics.
+- **The scipy checks are in the tests, not the dependencies.** The t distribution (for Diebold-Mariano) is implemented with the incomplete beta continued fraction, and tests compare it, BCa, Wilson, the McNemar equivalence and the paired t equivalence against scipy.
+
+### Are the intervals right? (calibration check)
+
+`python scripts/check_stats_calibration.py` simulates 2,000 evals per setting where the true mean is known. Full write-up: [experiments/stats_calibration](experiments/stats_calibration/README.md). Simulated data, not model results:
+
+| check | result |
+|---|---|
+| 95% CI coverage, n ≥ 100, four score distributions | 0.937 to 0.963 for BCa |
+| 95% CI coverage, n = 10, 90% accuracy | 0.656 for BCa, percentile and normal; 0.937 for Wilson |
+| permutation test false positive rate at alpha 0.05 (n = 20, 50, 200) | 0.011, 0.030, 0.035 |
+| power at the reported MDE, target 0.80 (n = 30, 100, 500) | 0.659, 0.735, 0.780 |
+
+The last row matters in practice: the MDE from the normal formula is optimistic for discrete scores, so treat it as a lower bound.
+
 ## Design notes
 
 - **Best-of-references scoring.** If a sample lists several valid answers, it gets the score of its best match, the same way the SQuAD evaluation script does it.
@@ -395,7 +460,7 @@ The lexical check catches three quarters of hallucinated sentences but raises ab
 - **Threads, not asyncio, for concurrency.** Every backend is blocking (httpx's sync client, `transformers.generate`) and network waits release the GIL, so a thread pool gets the same overlap with no second async code path to maintain. Threads also work unchanged inside Jupyter and inside someone else's event loop, where `asyncio.run` fails. Results always come back in sample order, and on Ctrl-C calls that haven't started are cancelled while calls in flight finish.
 - **Local models cap concurrency.** `ModelClient.max_concurrency` lets a backend say how many calls it can take. The Hugging Face client sets 1: one model on one device gains nothing from parallel calls, and they would only queue on its lock while inflating measured latency.
 - **Raw HTTP instead of vendor SDKs.** One dependency (`httpx`), explicit control over what gets retried (SDKs have their own hidden retry loops that would stack with ours), and easy offline tests.
-- **Mean sentence BLEU is not corpus BLEU.** The runner averages per-sample scores (that's what the bootstrap will resample later), so `bleu` in a run is mean smoothed sentence BLEU. `corpus_bleu()` is there when you need the single corpus number for comparison with papers.
+- **Mean sentence BLEU is not corpus BLEU.** The runner averages per-sample scores (that's what the bootstrap resamples), so `bleu` in a run is mean smoothed sentence BLEU. `corpus_bleu()` is there when you need the single corpus number for comparison with papers.
 - **Judges are metrics, not a separate system.** A judge plugs into `run_eval`, configs, the run store and (later) the statistics exactly like F1 does. The only extra is `score_batch_with_details`, a hook any metric can use to save an explanation next to its score.
 - **One repair, then fail.** A judge that can't produce valid JSON after being shown its own mistake usually can't apply the rubric either, so more retries mostly buy cost. Failures raise by default because a silently missing judge score would bias the average.
 - **Swapping fixes attribution, not cost.** `order="both"` doubles judge calls, and a biased judge's real preferences get diluted into ties rather than flipped. The simulation shows a judge with 30% position bias rating the clearly better answer at 0.85 instead of 1.0. That's the honest outcome, and the consistency rate says how much to trust it.
@@ -426,8 +491,16 @@ src/llmeval/
   experiment.py   run_from_config(), plan_run() for dry runs, seeded subset selection
   store.py        save_run/load_run: one plain-text directory per run, written atomically
   index.py        RunIndex: SQLite index over saved runs, rebuildable from the directories
-  compare.py      paired comparison of two runs, with like-for-like warnings
-  cli.py          llmeval run | compare | runs | metrics
+  compare.py      paired comparison of two runs (CIs, p-values, Holm), power analysis from pilot runs
+  cli.py          llmeval run | compare | power | runs | metrics
+  stats/
+    bootstrap.py  Interval, bootstrap_ci (vectorized, clustered), bootstrap_stat, BCa
+    proportion.py wilson_ci
+    paired.py     paired permutation test, paired bootstrap CI, Holm adjustment
+    power.py      minimum detectable effect, required sample size, mde_table
+    forecast.py   Diebold-Mariano test with the HLN correction
+    distributions.py  normal and Student t without scipy
+    summary.py    metric_intervals(run)
   metrics/
     base.py       Metric interface, MetricInput, Requirement, score and requirement checks
     registry.py   MetricRegistry, register_metric/get_metric, entry-point plugins
@@ -460,7 +533,7 @@ tests/
 configs/          example run configs (mock, mock judge, offline RAG, OpenAI, local Qwen)
 experiments/      write-ups with results.json and the command that produced them
 prompts/          prompt templates
-scripts/          benchmarks, BLEU/ROUGE agreement check, position-bias simulation, RAGTruth baseline
+scripts/          benchmarks, BLEU/ROUGE agreement check, position-bias simulation, RAGTruth baseline, stats calibration
 data/samples/
 requirements.lock pinned, hash-checked dependency versions
 .github/workflows/ci.yml
