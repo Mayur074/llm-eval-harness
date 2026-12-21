@@ -1,0 +1,34 @@
+"""Confidence intervals, paired significance tests and power analysis for eval results.
+
+Only numpy is required. Every function takes plain arrays, so the module works on
+any scores, not just harness runs (the multi-agent and fine-tuning projects, and
+the forecasting project's Diebold-Mariano test, use it directly).
+"""
+
+from .bootstrap import Interval, bootstrap_ci, bootstrap_stat, resample_indices
+from .forecast import diebold_mariano
+from .paired import SignificanceResult, holm_adjust, paired_bootstrap_ci, paired_differences, paired_permutation_test
+from .power import PowerRow, ci_halfwidth, mde_table, minimum_detectable_effect, required_sample_size
+from .proportion import is_binary, wilson_ci
+from .summary import metric_intervals
+
+__all__ = [
+    "Interval",
+    "PowerRow",
+    "SignificanceResult",
+    "bootstrap_ci",
+    "bootstrap_stat",
+    "ci_halfwidth",
+    "diebold_mariano",
+    "holm_adjust",
+    "is_binary",
+    "mde_table",
+    "metric_intervals",
+    "minimum_detectable_effect",
+    "paired_bootstrap_ci",
+    "paired_differences",
+    "paired_permutation_test",
+    "required_sample_size",
+    "resample_indices",
+    "wilson_ci",
+]

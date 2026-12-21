@@ -16,8 +16,9 @@ dependencies = ["pydantic>=2.5,<3", "httpx>=0.27,<1", "numpy>=1.24", "pyyaml>=6.
 llmeval = "llmeval.cli:main"
 
 [project.optional-dependencies]
-# sacrebleu and rouge-score are only used by tests that check our BLEU/ROUGE match the reference implementations
-dev = ["pytest>=8", "ruff>=0.6", "sacrebleu>=2.4,<3", "rouge-score>=0.1.2"]
+# sacrebleu, rouge-score and scipy are only used by tests that check our BLEU/ROUGE and statistics
+# against reference implementations; llmeval itself needs only numpy for its statistics.
+dev = ["pytest>=8", "ruff>=0.6", "sacrebleu>=2.4,<3", "rouge-score>=0.1.2", "scipy>=1.11"]
 hf = ["transformers>=4.44", "torch>=2.2"]
 embeddings = ["sentence-transformers>=3.0"]
 
