@@ -7,19 +7,24 @@ mean comes from many small moves or a few big ones.
 
 The comparison also says when the runs are not like-for-like: different
 dataset contents, different configs apart from the model, or different code.
-These are point estimates only. Bootstrap confidence intervals and a paired
-significance test come with the statistics module (ROADMAP day 8).
+Each metric gets a paired bootstrap CI on the mean difference and a paired
+sign-flip permutation test. p-values are also Holm-adjusted across the metrics
+of the comparison, since testing five metrics at 0.05 gives roughly a 23% chance
+of at least one false positive.
 """
 
 from __future__ import annotations
 
-from statistics import mean
+from statistics import mean, stdev
 
 from pydantic import BaseModel, Field
 
 from .experiment import RunRecord
+from .stats import Interval, PowerRow, holm_adjust, mde_table, paired_bootstrap_ci, paired_permutation_test
 
 TIE_TOLERANCE = 1e-9
+# Below this many paired samples the bootstrap CI undercovers noticeably (see the calibration check).
+SMALL_SAMPLE = 30
 
 
 class MetricDelta(BaseModel):
@@ -30,6 +35,16 @@ class MetricDelta(BaseModel):
     wins: int  # samples where b scored higher
     losses: int
     ties: int
+    ci: Interval | None = None  # CI on delta; None with fewer than 2 paired samples
+    p_value: float | None = None  # paired permutation test, two-sided
+    p_value_holm: float | None = None  # adjusted across the metrics of this comparison
+
+    @property
+    def significant(self) -> bool:
+        """True when the Holm-adjusted p-value is below 1 - CI confidence (0.05 by default)."""
+        if self.p_value_holm is None or self.ci is None:
+            return False
+        return self.p_value_holm < 1.0 - self.ci.confidence
 
 
 class Comparison(BaseModel):
@@ -42,6 +57,8 @@ class Comparison(BaseModel):
     only_in_b: list[str] = Field(default_factory=list)
     metrics: list[MetricDelta] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
+    confidence: float = 0.95
+    seed: int = 0
 
 
 def _config_differences(a: RunRecord, b: RunRecord) -> list[str]:
@@ -59,8 +76,14 @@ def _config_differences(a: RunRecord, b: RunRecord) -> list[str]:
     return diffs
 
 
-def compare_runs(a: RunRecord, b: RunRecord) -> Comparison:
-    """Compare run `b` against baseline `a`. Positive delta means `b` scored higher."""
+def compare_runs(a: RunRecord, b: RunRecord, *, confidence: float = 0.95, n_resamples: int = 2000,
+                 n_permutations: int = 10_000, seed: int = 0) -> Comparison:
+    """Compare run `b` against baseline `a`. Positive delta means `b` scored higher.
+
+    `n_resamples` bootstrap draws give the CI on each delta; `n_permutations` sign flips
+    give the p-value (exact enumeration is used instead when at most 16 samples differ).
+    The same `seed` gives the same intervals and p-values.
+    """
     warnings: list[str] = []
     ma, mb = a.manifest, b.manifest
     if ma.dataset.sha256 != mb.dataset.sha256:
@@ -93,15 +116,24 @@ def compare_runs(a: RunRecord, b: RunRecord) -> Comparison:
         sa = [by_id_a[sid].scores[name] for sid in common]
         sb = [by_id_b[sid].scores[name] for sid in common]
         diff = [y - x for x, y in zip(sa, sb, strict=True)]
+        ci = p = None
+        if len(common) >= 2:
+            ci = paired_bootstrap_ci(sa, sb, confidence=confidence, n_resamples=n_resamples, seed=seed)
+            p = paired_permutation_test(sa, sb, n_resamples=n_permutations, seed=seed).p_value
         deltas.append(MetricDelta(
             metric=name, mean_a=mean(sa), mean_b=mean(sb), delta=mean(sb) - mean(sa),
             wins=sum(d > TIE_TOLERANCE for d in diff),
             losses=sum(d < -TIE_TOLERANCE for d in diff),
             ties=sum(abs(d) <= TIE_TOLERANCE for d in diff),
+            ci=ci, p_value=p,
         ))
+    tested = [m for m in deltas if m.p_value is not None]
+    for m, adj in zip(tested, holm_adjust([m.p_value for m in tested]), strict=True):  # type: ignore[misc]
+        m.p_value_holm = adj
     return Comparison(
         run_a=ma.run_id, run_b=mb.run_id, model_a=ma.model_name, model_b=mb.model_name,
         n_paired=len(common), only_in_a=only_a, only_in_b=only_b, metrics=deltas, warnings=warnings,
+        confidence=confidence, seed=seed,
     )
 
 
@@ -113,11 +145,85 @@ def format_comparison(c: Comparison) -> str:
         "",
     ]
     if c.metrics:
-        header = f"{'metric':<24}{'A':>9}{'B':>9}{'B - A':>10}{'B wins':>8}{'A wins':>8}{'ties':>6}"
+        ci_label = f"{c.confidence:.0%} CI"
+        header = (f"{'metric':<24}{'A':>9}{'B':>9}{'B - A':>10}{ci_label:>22}{'p':>8}{'p (Holm)':>10}"
+                  f"{'B wins':>8}{'A wins':>8}{'ties':>6}")
         lines += [header, "-" * len(header)]
         for m in c.metrics:
-            lines.append(f"{m.metric:<24}{m.mean_a:>9.4f}{m.mean_b:>9.4f}{m.delta:>+10.4f}"
-                         f"{m.wins:>8}{m.losses:>8}{m.ties:>6}")
+            ci = f"[{m.ci.low:+.4f}, {m.ci.high:+.4f}]" if m.ci else "n/a"
+            p = f"{m.p_value:.4f}" if m.p_value is not None else "n/a"
+            p_holm = f"{m.p_value_holm:.4f}" if m.p_value_holm is not None else "n/a"
+            mark = " *" if m.significant else ""
+            lines.append(f"{m.metric:<24}{m.mean_a:>9.4f}{m.mean_b:>9.4f}{m.delta:>+10.4f}{ci:>22}{p:>8}"
+                         f"{p_holm:>10}{m.wins:>8}{m.losses:>8}{m.ties:>6}{mark}")
+        if any(m.significant for m in c.metrics):
+            lines.append(f"* Holm-adjusted p < {1 - c.confidence:.2f}")
+        if c.n_paired < SMALL_SAMPLE:
+            lines.append(f"note: only {c.n_paired} paired samples. The bootstrap CI is too narrow at this size and "
+                         "can exclude 0 when the exact test says otherwise; go by the p-value.")
     for w in c.warnings:
         lines.append(f"warning: {w}")
+    return "\n".join(lines)
+
+
+class MetricPower(BaseModel):
+    metric: str
+    sd: float  # sd of paired differences (two runs) or of scores (one run)
+    rows: list[PowerRow]
+
+
+class PowerAnalysis(BaseModel):
+    """What a dataset of each size could detect, estimated from one or two pilot runs.
+
+    With two runs, `sd` is the spread of per-sample differences and `mde` is the smallest
+    true difference between the systems detected with the requested power. With one run,
+    only `ci_halfwidth` is meaningful: how precisely that run's mean is pinned down.
+    """
+
+    run_a: str
+    run_b: str | None
+    n_pilot: int
+    alpha: float
+    power: float
+    metrics: list[MetricPower]
+
+
+def power_analysis(a: RunRecord, b: RunRecord | None, sizes: list[int], *, alpha: float = 0.05,
+                   power: float = 0.8) -> PowerAnalysis:
+    """Minimum detectable effect and CI half-width per metric for each dataset size in `sizes`."""
+    if not sizes or any(n < 2 for n in sizes):
+        raise ValueError("sizes must be a non-empty list of integers >= 2")
+    by_id_a = {s.sample_id: s for s in a.result.samples}
+    if b is None:
+        ids = list(by_id_a)
+        names = sorted(a.result.aggregates)
+    else:
+        by_id_b = {s.sample_id: s for s in b.result.samples}
+        ids = [sid for sid in by_id_a if sid in by_id_b]
+        names = sorted(set(a.result.aggregates) & set(b.result.aggregates))
+    if len(ids) < 2:
+        raise ValueError(f"need at least 2 {'shared ' if b else ''}samples for a power analysis, got {len(ids)}")
+    out = []
+    for name in names:
+        values = [by_id_a[sid].scores[name] for sid in ids]
+        if b is not None:
+            values = [by_id_b[sid].scores[name] - v for sid, v in zip(ids, values, strict=True)]
+        rows = mde_table(values, sizes, alpha=alpha, power=power)
+        out.append(MetricPower(metric=name, sd=stdev(values), rows=rows))
+    return PowerAnalysis(run_a=a.manifest.run_id, run_b=b.manifest.run_id if b else None, n_pilot=len(ids),
+                         alpha=alpha, power=power, metrics=out)
+
+
+def format_power(p: PowerAnalysis) -> str:
+    paired = p.run_b is not None
+    lines = [f"pilot: {p.run_a}" + (f" vs {p.run_b}" if paired else "") + f", {p.n_pilot} samples",
+             f"alpha {p.alpha}, power {p.power}, normal approximation"
+             + ("; sd is of per-sample differences (B - A)" if paired else ""), ""]
+    sizes = [r.n for r in p.metrics[0].rows] if p.metrics else []
+    label = "MDE / CI half-width at n =" if paired else "CI half-width at n ="
+    header = f"{'metric':<24}{'sd':>8}  {label}"
+    lines += [header, f"{'':<34}" + "".join(f"{n:>16}" for n in sizes)]
+    for m in p.metrics:
+        cells = (f"{r.mde:.3f} / {r.ci_halfwidth:.3f}" if paired else f"{r.ci_halfwidth:.3f}" for r in m.rows)
+        lines.append(f"{m.metric:<24}{m.sd:>8.3f}  " + "".join(f"{c:>16}" for c in cells))
     return "\n".join(lines)

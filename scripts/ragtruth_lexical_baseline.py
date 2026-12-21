@@ -29,12 +29,14 @@ import logging
 import platform
 import time
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
 from llmeval.rag import LexicalClaimVerifier, SentenceClaimExtractor
+from llmeval.stats import bootstrap_stat
 
 log = logging.getLogger("ragtruth")
 
@@ -171,26 +173,35 @@ def sentence_arrays(scored: list[Scored]) -> tuple[np.ndarray, np.ndarray, np.nd
 
 
 def bootstrap(scored: list[Scored], n_boot: int, seed: int) -> dict[str, list[float]]:
-    """95% percentile CIs, resampling whole responses (sentences in a response are not independent)."""
-    rng = np.random.default_rng(seed)
+    """95% percentile CIs, resampling whole responses (sentences in a response are not independent).
+
+    Every statistic is computed on the same resampled index sets (same seed), so the CIs are
+    those of one shared bootstrap, as in the day 7 version of this script.
+    """
     resp_scores = np.array([1 - s.faithfulness for s in scored])
     resp_labels = np.array([s.response.hallucinated for s in scored])
     per_resp = [(np.array(s.flagged, bool), np.array(s.human, bool)) for s in scored]
     lengths = np.array([len(s.response.text) for s in scored], dtype=float)
-    stats: dict[str, list[float]] = {"auroc": [], "length_only_auroc": [], "sentence_f1": [],
-                                     "sentence_precision": [], "sentence_recall": []}
-    n = len(scored)
-    for _ in range(n_boot):
-        idx = rng.integers(0, n, n)
-        stats["auroc"].append(auroc(resp_scores[idx], resp_labels[idx]))
-        stats["length_only_auroc"].append(auroc(lengths[idx], resp_labels[idx]))
-        pred = np.concatenate([per_resp[i][0] for i in idx])
-        gold = np.concatenate([per_resp[i][1] for i in idx])
-        m = prf(pred, gold)
-        stats["sentence_f1"].append(m["f1"])
-        stats["sentence_precision"].append(m["precision"])
-        stats["sentence_recall"].append(m["recall"])
-    return {k: [float(np.nanpercentile(v, 2.5)), float(np.nanpercentile(v, 97.5))] for k, v in stats.items()}
+
+    def sentence_metric(key: str) -> Callable[[np.ndarray], float]:
+        def stat(idx: np.ndarray) -> float:
+            pred = np.concatenate([per_resp[i][0] for i in idx])
+            gold = np.concatenate([per_resp[i][1] for i in idx])
+            return prf(pred, gold)[key]
+        return stat
+
+    stats: dict[str, Callable[[np.ndarray], float]] = {
+        "auroc": lambda idx: auroc(resp_scores[idx], resp_labels[idx]),
+        "length_only_auroc": lambda idx: auroc(lengths[idx], resp_labels[idx]),
+        "sentence_f1": sentence_metric("f1"),
+        "sentence_precision": sentence_metric("precision"),
+        "sentence_recall": sentence_metric("recall"),
+    }
+    out = {}
+    for name, fn in stats.items():
+        ci = bootstrap_stat(fn, len(scored), n_resamples=n_boot, method="percentile", seed=seed)
+        out[name] = [ci.low, ci.high]
+    return out
 
 
 def evaluate(responses: list[Response], threshold: float) -> list[Scored]:

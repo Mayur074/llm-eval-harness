@@ -48,6 +48,36 @@ def test_compare_two_runs(tmp_path, capsys):
     assert main(["compare", str(a), str(b), "--json"]) == EXIT_OK
     data = json.loads(capsys.readouterr().out)
     assert data["n_paired"] == 8 and data["model_a"] == "echo"
+    em = next(m for m in data["metrics"] if m["metric"] == "exact_match")
+    assert em["ci"]["low"] <= em["delta"] <= em["ci"]["high"] and 0 < em["p_value"] <= 1
+    assert main(["compare", str(a), str(b), "--confidence", "0.9", "--seed", "4", "--json"]) == EXIT_OK
+    assert json.loads(capsys.readouterr().out)["confidence"] == 0.9
+
+
+def test_power_command(tmp_path, capsys):
+    main(["run", str(MOCK_CONFIG), "--output-dir", str(tmp_path), "--set", "model.spec=echo", "--set", "name=a"])
+    main(["run", str(MOCK_CONFIG), "--output-dir", str(tmp_path), "--set", "name=b"])
+    a, b = run_dirs(tmp_path)
+    capsys.readouterr()
+    assert main(["power", str(a), str(b), "--sizes", "50", "500"]) == EXIT_OK
+    out = capsys.readouterr().out
+    assert "MDE / CI half-width" in out and "exact_match" in out
+    assert main(["power", str(a), "--json"]) == EXIT_OK
+    data = json.loads(capsys.readouterr().out)
+    assert data["run_b"] is None and [r["n"] for r in data["metrics"][0]["rows"]] == [50, 200, 1000]
+
+
+def test_run_prints_bootstrap_intervals(tmp_path, capsys):
+    assert main(["run", str(MOCK_CONFIG), "--output-dir", str(tmp_path)]) == EXIT_OK
+    out = capsys.readouterr().out
+    assert "95% CI (n=8;" in out and "exact_match  0.3750  [0.1368, 0.6943]" in out  # Wilson, 3 of 8
+
+
+@pytest.mark.parametrize("args", [["--confidence", "1.5"], ["--n-resamples", "1"]])
+def test_compare_rejects_bad_stat_options(tmp_path, args):
+    with pytest.raises(SystemExit) as exc:
+        main(["compare", str(tmp_path), str(tmp_path), *args])
+    assert exc.value.code == EXIT_USAGE
 
 
 @pytest.mark.parametrize("args, code, msg", [

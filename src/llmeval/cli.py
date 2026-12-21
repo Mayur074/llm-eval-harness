@@ -1,12 +1,13 @@
 """Command line interface.
 
     llmeval run CONFIG [--set key=value ...] [--output-dir DIR] [--dry-run]
-    llmeval compare RUN_A RUN_B [--json]
+    llmeval compare RUN_A RUN_B [--confidence C] [--n-resamples N] [--seed S] [--json]
+    llmeval power RUN_A [RUN_B] [--sizes 50 200 1000] [--alpha A] [--power P] [--json]
     llmeval runs [DIR] [--model M] [--name N] [--limit K] [--rebuild] [--json]
     llmeval metrics
 
 Exit codes: 0 success, 1 the run or comparison failed, 2 bad config or arguments.
-argparse keeps the CLI dependency-free; there are only four commands.
+argparse keeps the CLI dependency-free; there are only five commands.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from . import __version__
-from .compare import compare_runs, format_comparison
+from .compare import compare_runs, format_comparison, format_power, power_analysis
 from .config import RunConfigError, load_config
 from .datasets import DatasetError
 from .experiment import plan_run, run_from_config
@@ -28,6 +29,7 @@ from .metrics import MetricError, MetricRequirementError, UnknownMetricError, li
 from .models import ConfigError as ModelConfigError
 from .models import ModelError
 from .runner import ProgressFn
+from .stats import metric_intervals
 from .store import RunStoreError, load_run, save_run
 from .usage import RunStats
 
@@ -37,6 +39,20 @@ EXIT_OK, EXIT_FAILED, EXIT_USAGE = 0, 1, 2
 _CONFIG_ERRORS = (RunConfigError, DatasetError, MetricRequirementError, UnknownMetricError, ModelConfigError)
 
 log = logging.getLogger("llmeval")
+
+
+def _unit_interval(text: str) -> float:
+    value = float(text)
+    if not 0.0 < value < 1.0:
+        raise argparse.ArgumentTypeError(f"must be between 0 and 1, got {text}")
+    return value
+
+
+def _positive_int(text: str) -> int:
+    value = int(text)
+    if value < 2:
+        raise argparse.ArgumentTypeError(f"must be at least 2, got {text}")
+    return value
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -56,7 +72,18 @@ def _build_parser() -> argparse.ArgumentParser:
     cmp = sub.add_parser("compare", help="compare run B against baseline run A")
     cmp.add_argument("run_a", type=Path)
     cmp.add_argument("run_b", type=Path)
+    cmp.add_argument("--confidence", type=_unit_interval, default=0.95, help="CI level (default 0.95)")
+    cmp.add_argument("--n-resamples", type=_positive_int, default=2000, help="bootstrap draws (default 2000)")
+    cmp.add_argument("--seed", type=int, default=0, help="seed for bootstrap and permutation draws")
     cmp.add_argument("--json", action="store_true", help="print the comparison as JSON")
+
+    pw = sub.add_parser("power", help="what difference a dataset of a given size can detect, from pilot runs")
+    pw.add_argument("run_a", type=Path)
+    pw.add_argument("run_b", type=Path, nargs="?", help="second run; without it, only CI widths are shown")
+    pw.add_argument("--sizes", type=_positive_int, nargs="+", default=[50, 200, 1000], metavar="N")
+    pw.add_argument("--alpha", type=_unit_interval, default=0.05)
+    pw.add_argument("--power", type=_unit_interval, default=0.8)
+    pw.add_argument("--json", action="store_true")
 
     runs = sub.add_parser("runs", help="list saved runs from the run index, newest first")
     runs.add_argument("dir", type=Path, nargs="?", default=Path("runs"), help="runs directory (default: runs)")
@@ -88,8 +115,12 @@ def _cmd_run(args: argparse.Namespace, argv: Sequence[str]) -> int:
     print(f"run {record.manifest.run_id}: {len(res.samples)} samples, {res.n_errors} errors, "
           f"{res.n_cached} cached, {record.manifest.duration_s:.2f}s")
     width = max(len(k) for k in res.aggregates)
+    intervals = metric_intervals(res, seed=config.seed)
+    if intervals:
+        print(f"  {'':<{width}}  {'mean':>6}  95% CI (n={len(res.samples)}; Wilson for 0/1 metrics, else bootstrap)")
     for name, value in res.aggregates.items():
-        print(f"  {name:<{width}}  {value:.4f}")
+        ci = intervals.get(name)
+        print(f"  {name:<{width}}  {value:.4f}" + (f"  [{ci.low:.4f}, {ci.high:.4f}]" if ci else ""))
     if res.stats is not None:
         for line in format_stats(res.stats):
             print(line)
@@ -123,8 +154,20 @@ def format_stats(stats: RunStats) -> list[str]:
 
 
 def _cmd_compare(args: argparse.Namespace) -> int:
-    comparison = compare_runs(load_run(args.run_a), load_run(args.run_b))
+    comparison = compare_runs(load_run(args.run_a), load_run(args.run_b), confidence=args.confidence,
+                              n_resamples=args.n_resamples, seed=args.seed)
     print(comparison.model_dump_json(indent=2) if args.json else format_comparison(comparison))
+    return EXIT_OK
+
+
+def _cmd_power(args: argparse.Namespace) -> int:
+    run_b = load_run(args.run_b) if args.run_b else None
+    try:
+        analysis = power_analysis(load_run(args.run_a), run_b, args.sizes, alpha=args.alpha, power=args.power)
+    except ValueError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return EXIT_USAGE
+    print(analysis.model_dump_json(indent=2) if args.json else format_power(analysis))
     return EXIT_OK
 
 
@@ -168,6 +211,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _cmd_compare(args)
         if args.command == "runs":
             return _cmd_runs(args)
+        if args.command == "power":
+            return _cmd_power(args)
         print("\n".join(list_metrics()))
         return EXIT_OK
     except _CONFIG_ERRORS as e:
