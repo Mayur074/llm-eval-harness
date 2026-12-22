@@ -18,12 +18,16 @@ Rules, for a metric where higher is better and d = candidate - baseline per samp
     reports the smallest drop it would detect with 80% power.
 
 ``non_inferior``
-    Pass only when the data show the drop is smaller than ``margin``: the lower
-    bound of a one-sided (1 - alpha) paired bootstrap CI on mean(d) must be above
-    -margin. The burden of proof is on "it did not get worse", so an underpowered
-    suite fails. Passing requires *every* such metric to pass (an
-    intersection-union test), which keeps the overall error rate at alpha
-    without any multiplicity correction. ``margin`` must be positive: no finite
+    Pass only when the data show the drop is smaller than ``margin``: a one-sided
+    paired sign-flip test of H0: mean(d) <= -margin against H1: mean(d) > -margin
+    must give p < alpha. The burden of proof is on "it did not get worse", so an
+    underpowered suite fails. (The first version required the lower bound of a
+    one-sided bootstrap CI to clear -margin; at n = 50 that passed a candidate
+    whose true drop equalled the margin 11% of the time instead of 5%, because the
+    bootstrap undercovers with few discordant pairs. The sign-flip test held 5%.)
+    Passing requires *every* such metric to pass (an intersection-union test),
+    which keeps the overall error rate at alpha without any multiplicity
+    correction. ``margin`` must be positive: no finite
     sample can show a drop of exactly zero is ruled out.
 
 Either rule can be combined with ``min_value``, a floor on the candidate's mean.
@@ -88,7 +92,7 @@ class GatePolicy(BaseModel):
     require_same_dataset: bool = True  # fail if the dataset files' sha256 differ
     require_all_samples: bool = True  # fail if the candidate skipped baseline samples
     max_new_errors: int = Field(0, ge=0)  # candidate errors minus baseline errors allowed
-    n_resamples: int = Field(4000, ge=100)  # bootstrap draws for the non_inferior CI
+    n_resamples: int = Field(4000, ge=100)  # bootstrap draws for the reported CI
     n_permutations: int = Field(20_000, ge=100)  # sign flips when the exact test is too large
     seed: int = 0
 
@@ -140,8 +144,8 @@ class MetricCheck(BaseModel):
     mean_baseline: float
     mean_candidate: float
     delta: float  # candidate - baseline
-    p_value: float | None = None  # no_significant_drop: one-sided, before adjustment
-    p_value_holm: float | None = None
+    p_value: float | None = None  # one-sided, against -margin; direction depends on the rule
+    p_value_holm: float | None = None  # no_significant_drop only; non_inferior needs no adjustment
     ci: Interval | None = None  # two-sided at 1 - 2 * alpha, so each bound is a one-sided (1 - alpha) bound
     # no_significant_drop: the true drop this suite detects with 80% power. None if no sample changed.
     detectable_drop: float | None = None
@@ -215,15 +219,16 @@ def _check_metric(policy: GatePolicy, name: str, sb: list[float], sc: list[float
         else:
             check.passable_margin = minimum_detectable_effect(sd, len(d), alpha=policy.alpha, power=GATE_POWER,
                                                               alternative="less")
-    if rule == "no_significant_drop":
-        # Shift by the margin so H0 sits at mean 0: H0 mean(d + margin) >= 0, H1 mean(d + margin) < 0.
-        shifted = [x + g.margin for x in d]
-        check.p_value = paired_permutation_test([0.0] * len(d), shifted, alternative="less",
-                                                n_resamples=policy.n_permutations, seed=policy.seed).p_value
-    elif check.ci.low <= -g.margin:
+    # Shift by the margin so the null sits at mean 0. no_significant_drop tests H1: mean(d + margin) < 0;
+    # non_inferior tests H1: mean(d + margin) > 0.
+    shifted = [x + g.margin for x in d]
+    alternative = "less" if rule == "no_significant_drop" else "greater"
+    check.p_value = paired_permutation_test([0.0] * len(d), shifted, alternative=alternative,
+                                            n_resamples=policy.n_permutations, seed=policy.seed).p_value
+    if rule == "non_inferior" and check.p_value >= policy.alpha:
         check.passed = False
-        check.reasons.append(f"cannot rule out a drop of {g.margin:g} or more: one-sided "
-                             f"{1 - policy.alpha:.0%} lower bound on the change is {check.ci.low:+.4f}")
+        check.reasons.append(f"cannot rule out a drop of {g.margin:g} or more: change {check.delta:+.4f}, "
+                             f"one-sided p = {check.p_value:.4g} (needs < {policy.alpha:g})")
     if g.min_value is not None and cand_aggregate < g.min_value:
         check.passed = False
         check.reasons.append(f"candidate mean {cand_aggregate:.4f} is below the floor {g.min_value:g}")
@@ -252,7 +257,7 @@ def gate_scores(baseline: dict[str, list[float]], candidate: dict[str, list[floa
     aggregates = candidate_aggregates or {}
     checks = [_check_metric(policy, name, list(baseline[name]), list(candidate[name]),
                             aggregates.get(name, mean(candidate[name])), n_tested) for name in names]
-    tested = [c for c in checks if c.p_value is not None]
+    tested = [c for c in checks if c.rule == "no_significant_drop"]
     for c, adj in zip(tested, holm_adjust([c.p_value for c in tested]), strict=True):  # type: ignore[misc]
         c.p_value_holm = adj
         if adj < policy.alpha:
@@ -299,8 +304,14 @@ def gate_runs(baseline: RunRecord, candidate: RunRecord, policy: GatePolicy) -> 
                       alpha=policy.alpha, n_paired=len(common), checks=checks, failures=failures, warnings=warnings)
 
 
-POWER_NOTE = ("power: for no_significant_drop, the drop this suite detects with 80% power; for non_inferior, "
-              "the margin an unchanged system passes with 80% power (normal approximation, n/a if nothing changed)")
+POWER_NOTE = ("p: one-sided, Holm-adjusted for no_significant_drop (fail below alpha), unadjusted for non_inferior "
+              "(pass below alpha). power: for no_significant_drop, the drop this suite detects with 80% power; for "
+              "non_inferior, the margin an unchanged system passes with 80% power (normal approximation, n/a if "
+              "nothing changed)")
+
+
+def _shown_p(c: MetricCheck) -> float | None:
+    return c.p_value_holm if c.rule == "no_significant_drop" else c.p_value
 
 
 def _power_cell(c: MetricCheck) -> float | None:
@@ -318,12 +329,12 @@ def format_gate(r: GateResult) -> str:
     if r.checks:
         ci_label = f"{1 - 2 * r.alpha:.0%} CI"
         header = (f"{'metric':<22}{'rule':<21}{'margin':>7}{'base':>9}{'cand':>9}{'change':>9}"
-                  f"{ci_label:>22}{'p (Holm)':>10}{'power':>9}  result")
+                  f"{ci_label:>22}{'p':>10}{'power':>9}  result")
         lines += [header, "-" * len(header)]
         for c in r.checks:
             ci = f"[{c.ci.low:+.4f}, {c.ci.high:+.4f}]" if c.ci else "n/a"
             lines.append(f"{c.metric:<22}{c.rule:<21}{c.margin:>7g}{c.mean_baseline:>9.4f}{c.mean_candidate:>9.4f}"
-                         f"{c.delta:>+9.4f}{ci:>22}{_fmt(c.p_value_holm, '.4g'):>10}"
+                         f"{c.delta:>+9.4f}{ci:>22}{_fmt(_shown_p(c), '.4g'):>10}"
                          f"{_fmt(_power_cell(c), '.3f'):>9}  {'pass' if c.passed else 'FAIL'}")
         lines.append(POWER_NOTE)
     for c in r.checks:
@@ -343,12 +354,12 @@ def format_gate_markdown(r: GateResult) -> str:
              f"alpha {r.alpha}.", ""]
     if r.checks:
         lines += [f"| metric | rule | margin | baseline | candidate | change | {1 - 2 * r.alpha:.0%} CI "
-                  "| p (Holm) | power | result |",
+                  "| p | power | result |",
                   "|---|---|---:|---:|---:|---:|---|---:|---:|---|"]
         for c in r.checks:
             ci = f"[{c.ci.low:+.4f}, {c.ci.high:+.4f}]" if c.ci else "n/a"
             lines.append(f"| {c.metric} | {c.rule} | {c.margin:g} | {c.mean_baseline:.4f} | {c.mean_candidate:.4f} "
-                         f"| {c.delta:+.4f} | {ci} | {_fmt(c.p_value_holm, '.4g')} "
+                         f"| {c.delta:+.4f} | {ci} | {_fmt(_shown_p(c), '.4g')} "
                          f"| {_fmt(_power_cell(c), '.3f')} | {'pass' if c.passed else '**FAIL**'} |")
         lines += ["", POWER_NOTE, ""]
     problems = [f"{c.metric}: {reason}" for c in r.checks for reason in c.reasons] + r.failures

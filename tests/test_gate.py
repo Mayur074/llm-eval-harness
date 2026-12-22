@@ -197,17 +197,30 @@ def test_holm_adjusts_across_drop_tested_metrics_only():
     assert em.p_value_holm == pytest.approx(min(1.0, 2 * min(em.p_value, f1.p_value)))
     assert em.p_value_holm >= em.p_value
     mixed = gate_runs(base, cand, policy(metrics={"exact_match": {}, "f1": {"rule": "non_inferior", "margin": 0.1}}))
-    assert check(mixed).p_value_holm == check(mixed).p_value and check(mixed, "f1").p_value is None
+    assert check(mixed).p_value_holm == check(mixed).p_value and check(mixed, "f1").p_value_holm is None
 
 
 def test_non_inferior_needs_evidence():
     base = record(0.10)
-    unchanged = gate_runs(base, base, policy(metrics={"exact_match": {"rule": "non_inferior", "margin": 0.02}}))
-    assert unchanged.passed
-    worse = gate_runs(base, record(0.15), policy(metrics={"exact_match": {"rule": "non_inferior", "margin": 0.02}}))
+    pol = policy(metrics={"exact_match": {"rule": "non_inferior", "margin": 0.02}})
+    unchanged = gate_runs(base, base, pol)
+    # All 200 shifted differences equal +0.02: every sign flip but the observed one is less extreme.
+    assert unchanged.passed and check(unchanged).p_value < 0.001
+    worse = gate_runs(base, record(0.15), pol)
     c = check(worse)
-    assert not worse.passed and c.ci is not None and c.ci.low <= -0.02
-    assert c.ci.confidence == pytest.approx(0.90)  # two-sided 90% = one-sided 95% at alpha 0.05
+    assert not worse.passed and c.p_value >= 0.05 and "cannot rule out a drop of 0.02" in c.reasons[0]
+    assert c.p_value_holm is None  # intersection-union: no multiplicity adjustment
+    assert c.ci is not None and c.ci.confidence == pytest.approx(0.90)  # reported, not used for the decision
+
+
+def test_non_inferior_p_is_the_mirror_of_the_drop_test():
+    sb = [1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0]
+    sc = [1.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+    pol = policy(metrics={"drop": {"margin": 0.1}, "ni": {"rule": "non_inferior", "margin": 0.1}})
+    drop, ni = gate_scores({"drop": sb, "ni": sb}, {"drop": sc, "ni": sc}, pol)
+    # Same shifted differences, opposite tails: the two exact p-values overlap only in ties.
+    assert drop.p_value + ni.p_value >= 1.0
+    assert drop.passed and not ni.passed
 
 
 def test_non_inferior_warns_when_the_margin_is_too_tight_for_the_data():
@@ -223,7 +236,7 @@ def test_gate_scores_works_on_plain_arrays():
     cand = {"acc": [0.0] * 8 + [1.0] * 12, "score": [3.0, 4.0] * 10}
     acc, score = gate_scores(base, cand, pol)
     assert not acc.passed and acc.p_value == pytest.approx(2.0**-8)
-    assert score.passed and score.candidate_aggregate == pytest.approx(3.5)
+    assert score.passed and score.candidate_aggregate == pytest.approx(3.5) and score.p_value_holm is None
     with pytest.raises(ValueError, match="must be in both"):
         gate_scores({"acc": [1.0, 1.0]}, {}, pol)
     with pytest.raises(ValueError, match="same number"):
@@ -332,3 +345,10 @@ def test_shipped_suite_and_policy_catch_a_simulated_regression(tmp_path):
     base, same, worse = run(), run(), run("model.kwargs.error_rate=0.15")
     assert main(["gate", str(base), str(same), "--policy", str(POLICY_FILE)]) == EXIT_OK
     assert main(["gate", str(base), str(worse), "--policy", str(POLICY_FILE)]) == EXIT_GATE_FAILED
+
+
+def test_committed_baseline_passes_its_own_gate(tmp_path):
+    # Fails when scoring changes without a baseline refresh; see the README for the refresh command.
+    cand = save_run(run_from_config(load_config(SIM_CONFIG)), tmp_path, index=False)
+    assert main(["gate", str(ROOT / "baselines" / "arithmetic_sim"), str(cand), "--policy", str(POLICY_FILE)]) \
+        == EXIT_OK

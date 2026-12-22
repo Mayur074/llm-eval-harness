@@ -1,0 +1,193 @@
+{
+  "settings": {
+    "trials": 1000,
+    "sizes": [
+      50,
+      200,
+      1000
+    ],
+    "deltas": [
+      0.0,
+      0.01,
+      0.02,
+      0.03,
+      0.05,
+      0.08
+    ],
+    "p0": 0.85,
+    "q": 0.1,
+    "margin": 0.03,
+    "alpha": 0.05,
+    "seed": 0,
+    "out": "experiments/gate_operating_characteristics/results.json"
+  },
+  "monte_carlo_se_at_0.5": 0.015811388300841896,
+  "rows": [
+    {
+      "n": 50,
+      "delta": 0.0,
+      "drop_fail_rate": 0.011,
+      "noninf_pass_rate": 0.143,
+      "bootstrap_noninf_pass_rate": 0.245,
+      "median_detectable_drop": 0.11210260426885979,
+      "trials": 1000
+    },
+    {
+      "n": 50,
+      "delta": 0.01,
+      "drop_fail_rate": 0.019,
+      "noninf_pass_rate": 0.097,
+      "bootstrap_noninf_pass_rate": 0.181,
+      "median_detectable_drop": 0.11210260426885979,
+      "trials": 1000
+    },
+    {
+      "n": 50,
+      "delta": 0.02,
+      "drop_fail_rate": 0.033,
+      "noninf_pass_rate": 0.058,
+      "bootstrap_noninf_pass_rate": 0.11,
+      "median_detectable_drop": 0.11028705746468384,
+      "trials": 1000
+    },
+    {
+      "n": 50,
+      "delta": 0.03,
+      "drop_fail_rate": 0.053,
+      "noninf_pass_rate": 0.054,
+      "bootstrap_noninf_pass_rate": 0.113,
+      "median_detectable_drop": 0.11028705746468384,
+      "trials": 1000
+    },
+    {
+      "n": 50,
+      "delta": 0.05,
+      "drop_fail_rate": 0.12,
+      "noninf_pass_rate": 0.019,
+      "bootstrap_noninf_pass_rate": 0.041,
+      "median_detectable_drop": 0.11028705746468384,
+      "trials": 1000
+    },
+    {
+      "n": 50,
+      "delta": 0.08,
+      "drop_fail_rate": 0.36,
+      "noninf_pass_rate": 0.005,
+      "bootstrap_noninf_pass_rate": 0.01,
+      "median_detectable_drop": 0.10656320830818797,
+      "trials": 1000
+    },
+    {
+      "n": 200,
+      "delta": 0.0,
+      "drop_fail_rate": 0.026,
+      "noninf_pass_rate": 0.392,
+      "bootstrap_noninf_pass_rate": 0.371,
+      "median_detectable_drop": 0.05548739825665152,
+      "trials": 1000
+    },
+    {
+      "n": 200,
+      "delta": 0.01,
+      "drop_fail_rate": 0.078,
+      "noninf_pass_rate": 0.216,
+      "bootstrap_noninf_pass_rate": 0.2,
+      "median_detectable_drop": 0.05555729934786444,
+      "trials": 1000
+    },
+    {
+      "n": 200,
+      "delta": 0.02,
+      "drop_fail_rate": 0.164,
+      "noninf_pass_rate": 0.114,
+      "bootstrap_noninf_pass_rate": 0.109,
+      "median_detectable_drop": 0.05571091335391575,
+      "trials": 1000
+    },
+    {
+      "n": 200,
+      "delta": 0.03,
+      "drop_fail_rate": 0.284,
+      "noninf_pass_rate": 0.051,
+      "bootstrap_noninf_pass_rate": 0.048,
+      "median_detectable_drop": 0.054726295534672065,
+      "trials": 1000
+    },
+    {
+      "n": 200,
+      "delta": 0.05,
+      "drop_fail_rate": 0.687,
+      "noninf_pass_rate": 0.006,
+      "bootstrap_noninf_pass_rate": 0.005,
+      "median_detectable_drop": 0.054726295534672065,
+      "trials": 1000
+    },
+    {
+      "n": 200,
+      "delta": 0.08,
+      "drop_fail_rate": 0.98,
+      "noninf_pass_rate": 0.0,
+      "bootstrap_noninf_pass_rate": 0.0,
+      "median_detectable_drop": 0.0534337052091183,
+      "trials": 1000
+    },
+    {
+      "n": 1000,
+      "delta": 0.0,
+      "drop_fail_rate": 0.043,
+      "noninf_pass_rate": 0.896,
+      "bootstrap_noninf_pass_rate": 0.883,
+      "median_detectable_drop": 0.02484906290491714,
+      "trials": 1000
+    },
+    {
+      "n": 1000,
+      "delta": 0.01,
+      "drop_fail_rate": 0.241,
+      "noninf_pass_rate": 0.624,
+      "bootstrap_noninf_pass_rate": 0.611,
+      "median_detectable_drop": 0.0247586783757115,
+      "trials": 1000
+    },
+    {
+      "n": 1000,
+      "delta": 0.02,
+      "drop_fail_rate": 0.584,
+      "noninf_pass_rate": 0.258,
+      "bootstrap_noninf_pass_rate": 0.24,
+      "median_detectable_drop": 0.024816914488840575,
+      "trials": 1000
+    },
+    {
+      "n": 1000,
+      "delta": 0.03,
+      "drop_fail_rate": 0.926,
+      "noninf_pass_rate": 0.043,
+      "bootstrap_noninf_pass_rate": 0.038,
+      "median_detectable_drop": 0.02471546040461903,
+      "trials": 1000
+    },
+    {
+      "n": 1000,
+      "delta": 0.05,
+      "drop_fail_rate": 1.0,
+      "noninf_pass_rate": 0.0,
+      "bootstrap_noninf_pass_rate": 0.0,
+      "median_detectable_drop": 0.024524354791451118,
+      "trials": 1000
+    },
+    {
+      "n": 1000,
+      "delta": 0.08,
+      "drop_fail_rate": 1.0,
+      "noninf_pass_rate": 0.0,
+      "bootstrap_noninf_pass_rate": 0.0,
+      "median_detectable_drop": 0.024003588284912565,
+      "trials": 1000
+    }
+  ],
+  "seconds": 330.6,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v4990-x86_64-with-glibc2.39",
+  "machine": "x86_64"
+}
