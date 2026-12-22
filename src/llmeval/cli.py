@@ -2,12 +2,14 @@
 
     llmeval run CONFIG [--set key=value ...] [--output-dir DIR] [--dry-run]
     llmeval compare RUN_A RUN_B [--confidence C] [--n-resamples N] [--seed S] [--json]
+    llmeval gate BASELINE CANDIDATE --policy POLICY [--json] [--summary-file FILE]
     llmeval power RUN_A [RUN_B] [--sizes 50 200 1000] [--alpha A] [--power P] [--json]
     llmeval runs [DIR] [--model M] [--name N] [--limit K] [--rebuild] [--json]
     llmeval metrics
 
-Exit codes: 0 success, 1 the run or comparison failed, 2 bad config or arguments.
-argparse keeps the CLI dependency-free; there are only five commands.
+Exit codes: 0 success, 1 the run or comparison failed, 2 bad config or arguments,
+3 a regression gate failed (so CI can tell "worse" from "broken").
+argparse keeps the CLI dependency-free; there are only six commands.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from .compare import compare_runs, format_comparison, format_power, power_analys
 from .config import RunConfigError, load_config
 from .datasets import DatasetError
 from .experiment import plan_run, run_from_config
+from .gate import GatePolicyError, format_gate, format_gate_markdown, gate_runs, load_policy
 from .index import INDEX_FILE, RunIndex
 from .metrics import MetricError, MetricRequirementError, UnknownMetricError, list_metrics
 from .models import ConfigError as ModelConfigError
@@ -33,10 +36,11 @@ from .stats import metric_intervals
 from .store import RunStoreError, load_run, save_run
 from .usage import RunStats
 
-EXIT_OK, EXIT_FAILED, EXIT_USAGE = 0, 1, 2
+EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_GATE_FAILED = 0, 1, 2, 3
 
 # Errors the user can fix by editing the config or the dataset.
-_CONFIG_ERRORS = (RunConfigError, DatasetError, MetricRequirementError, UnknownMetricError, ModelConfigError)
+_CONFIG_ERRORS = (RunConfigError, GatePolicyError, DatasetError, MetricRequirementError, UnknownMetricError,
+                  ModelConfigError)
 
 log = logging.getLogger("llmeval")
 
@@ -76,6 +80,14 @@ def _build_parser() -> argparse.ArgumentParser:
     cmp.add_argument("--n-resamples", type=_positive_int, default=2000, help="bootstrap draws (default 2000)")
     cmp.add_argument("--seed", type=int, default=0, help="seed for bootstrap and permutation draws")
     cmp.add_argument("--json", action="store_true", help="print the comparison as JSON")
+
+    gt = sub.add_parser("gate", help="pass or fail a candidate run against a baseline run (for CI)")
+    gt.add_argument("baseline", type=Path)
+    gt.add_argument("candidate", type=Path)
+    gt.add_argument("--policy", type=Path, required=True, help="gate policy YAML (see gates/)")
+    gt.add_argument("--json", action="store_true", help="print the gate result as JSON")
+    gt.add_argument("--summary-file", type=Path,
+                    help="append a markdown summary here, e.g. \"$GITHUB_STEP_SUMMARY\" in GitHub Actions")
 
     pw = sub.add_parser("power", help="what difference a dataset of a given size can detect, from pilot runs")
     pw.add_argument("run_a", type=Path)
@@ -160,6 +172,16 @@ def _cmd_compare(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _cmd_gate(args: argparse.Namespace) -> int:
+    policy = load_policy(args.policy)  # before loading runs, so a typo in the policy fails fast
+    result = gate_runs(load_run(args.baseline), load_run(args.candidate), policy)
+    print(result.model_dump_json(indent=2) if args.json else format_gate(result))
+    if args.summary_file is not None:
+        with open(args.summary_file, "a", encoding="utf-8") as f:
+            f.write(format_gate_markdown(result))
+    return EXIT_OK if result.passed else EXIT_GATE_FAILED
+
+
 def _cmd_power(args: argparse.Namespace) -> int:
     run_b = load_run(args.run_b) if args.run_b else None
     try:
@@ -211,6 +233,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _cmd_compare(args)
         if args.command == "runs":
             return _cmd_runs(args)
+        if args.command == "gate":
+            return _cmd_gate(args)
         if args.command == "power":
             return _cmd_power(args)
         print("\n".join(list_metrics()))

@@ -1,0 +1,23 @@
+# The CI regression suite: 200 synthetic arithmetic questions and a simulated
+# model that gets about 10% of them wrong. No network, no keys.
+#   llmeval run configs/arithmetic_sim.yaml
+# Simulate a regression (the failing questions at 0.10 stay wrong at 0.15):
+#   llmeval run configs/arithmetic_sim.yaml --set model.kwargs.error_rate=0.15
+name: arithmetic-sim
+description: Regression-gate suite. Synthetic data, simulated model.
+model:
+  spec: sim:arithmetic
+  kwargs:
+    error_rate: 0.10
+    seed: 0
+dataset:
+  path: ../data/samples/arithmetic_200.jsonl
+metrics:
+  - exact_match
+  # Character n-gram similarity gives partial credit to near misses ("123" for "122"),
+  # so the suite has one 0/1 metric and one graded metric.
+  - name: embedding_similarity
+    as: char_similarity
+    params: {embedder: hashing}
+template: "Q: {input}\nA:"
+seed: 0

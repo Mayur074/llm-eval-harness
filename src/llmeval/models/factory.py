@@ -17,9 +17,9 @@ from .errors import ConfigError
 from .ratelimit import RateLimit, RateLimitedClient, RateLimiter
 from .retry import RetryingClient, RetryPolicy
 
-PROVIDERS = ("openai", "openai-compat", "anthropic", "hf", "echo", "mock")
+PROVIDERS = ("openai", "openai-compat", "anthropic", "hf", "echo", "mock", "sim")
 # Providers that never touch the network, so retrying them is pointless.
-_LOCAL_PROVIDERS = ("hf", "echo", "mock")
+_LOCAL_PROVIDERS = ("hf", "echo", "mock", "sim")
 DEFAULT_RETRY = RetryPolicy()
 
 
@@ -53,6 +53,12 @@ def _backend(provider: str, model: str, kwargs: dict[str, Any]) -> ModelClient:
     if provider == "mock":
         # Offline client for tests, demos and CI: answers={prompt: text}, default=text
         return MockClient(name=f"mock:{model}" if model else "mock", **kwargs)
+    if provider == "sim":
+        # Simulated models with a tunable error rate, for regression-gate tests: sim:arithmetic
+        if model != "arithmetic":
+            raise ConfigError(f"unknown simulated model {model!r}; available: 'arithmetic'")
+        from .simulated import ArithmeticClient
+        return ArithmeticClient(**kwargs)
     return EchoClient()
 
 

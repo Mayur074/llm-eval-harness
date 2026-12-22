@@ -15,8 +15,10 @@ from .errors import (
 from .factory import make_client, parse_spec
 from .ratelimit import RateLimit, RateLimitedClient, RateLimiter, TokenBucket, estimate_tokens
 from .retry import RetryingClient, RetryPolicy
+from .simulated import ArithmeticClient
 
 __all__ = [
+    "ArithmeticClient",
     "AuthenticationError",
     "BadRequestError",
     "CachedClient",

@@ -1,0 +1,13 @@
+# Gate policy for the CI suite (configs/arithmetic_sim.yaml against baselines/arithmetic_sim).
+#   llmeval gate baselines/arithmetic_sim runs/<candidate> --policy gates/arithmetic.yaml
+alpha: 0.05
+rule: no_significant_drop
+metrics:
+  # Fail when the data show any drop in accuracy.
+  exact_match: {margin: 0.0, min_value: 0.8}
+  # Graded metric: pass only if the data rule out a drop of 0.05 or more. At n = 200 a
+  # tighter margin fails unchanged-but-noisy candidates too often (see the power column).
+  char_similarity: {rule: non_inferior, margin: 0.05}
+require_same_dataset: true
+require_all_samples: true
+max_new_errors: 0
