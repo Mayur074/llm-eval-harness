@@ -1,0 +1,46 @@
+{
+  "run_id": "arithmetic-sim-20261222T124756Z-41c1fb82",
+  "run_name": "arithmetic-sim",
+  "model_name": "sim:arithmetic",
+  "config_hash": "41c1fb82d19fbf9d59141d6ccd8509b0393a75e330fa65689d41086e9b6639f9",
+  "dataset": {
+    "path": "/home/claude/llm-eval-harness/data/samples/arithmetic_200.jsonl",
+    "sha256": "c9b2d5799c94de4247dcbdc9bb316721a090489a7457886ecdd0649d35922aca",
+    "n_total": 200,
+    "n_used": 200,
+    "sample_ids_hash": "e534459650fc0c33eb4aef80238085e358ca0f4eb7e32c10fe86e6db8db82479"
+  },
+  "seed": 0,
+  "seeded": [
+    "random",
+    "numpy"
+  ],
+  "started_at": "2026-12-22T12:47:56.031722Z",
+  "finished_at": "2026-12-22T12:47:56.042987Z",
+  "duration_s": 0.011262,
+  "command": [
+    "llmeval",
+    "run",
+    "configs/arithmetic_sim.yaml",
+    "--output-dir",
+    "/tmp/bl"
+  ],
+  "git": {
+    "commit": "7a1b279914c466f2f3266ff8f8d2101211cf0786",
+    "branch": "main",
+    "dirty": false
+  },
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v4990-x86_64-with-glibc2.39",
+  "packages": {
+    "llmeval": "0.1.0",
+    "pydantic": "2.13.5",
+    "httpx": "0.29.0",
+    "numpy": "2.5.3",
+    "pyyaml": "6.0.3",
+    "transformers": null,
+    "torch": null,
+    "sentence-transformers": null,
+    "tokenizers": null
+  }
+}

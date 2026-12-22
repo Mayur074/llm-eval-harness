@@ -1,0 +1,49 @@
+{
+  "model_name": "sim:arithmetic",
+  "dataset_name": "arithmetic_200",
+  "aggregates": {
+    "exact_match": 0.91,
+    "char_similarity": 0.9176872873928263
+  },
+  "n_errors": 0,
+  "n_cached": 0,
+  "params": {
+    "temperature": 0.0,
+    "max_tokens": 256,
+    "top_p": 1.0,
+    "stop": [],
+    "seed": null
+  },
+  "stats": {
+    "wall_time_s": 0.0009912829999620953,
+    "concurrency": 1,
+    "n_samples": 200,
+    "n_model_calls": 200,
+    "n_errors": 0,
+    "n_retries": 0,
+    "throughput_per_s": 201758.73086459425,
+    "total_wait_s": 0.0,
+    "service": {
+      "n": 200,
+      "mean": 2.7546249992838056e-06,
+      "p50": 2.4875000121937774e-06,
+      "p95": 3.6196499848983874e-06,
+      "p99": 6.4300200153866e-06,
+      "max": 2.130199999328397e-05
+    },
+    "end_to_end": {
+      "n": 200,
+      "mean": 2.7546249992838056e-06,
+      "p50": 2.4875000121937774e-06,
+      "p95": 3.6196499848983874e-06,
+      "p99": 6.4300200153866e-06,
+      "max": 2.130199999328397e-05
+    },
+    "input_tokens": 1400,
+    "output_tokens": 200,
+    "cached_input_tokens": 0,
+    "cached_output_tokens": 0,
+    "cost_usd": null,
+    "cost_usd_uncached": null
+  }
+}

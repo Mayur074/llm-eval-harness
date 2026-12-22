@@ -261,3 +261,38 @@
 - Reference checks: t tail probabilities within 1e-9 relative of scipy over 7 df values x 11 t values; exact sign-flip p-values equal scipy's exact binomial test on 40 random 0/1 pairs.
 - RAGTruth baseline rerun with the new code: same CIs as day 7 (AUROC 0.681 [0.646, 0.716], sentence F1 0.237 [0.197, 0.277]); 136 s this time against 110 s on day 7, because the generic path recomputes precision, recall and F1 on separate passes over the same draws.
 - No real model was called today (no API keys or model weights reachable from this environment).
+
+## Day 9 (2026-12-22): regression gates
+
+**Built**
+- `llmeval.gate`:
+  - `GatePolicy` (pydantic, strict: an unknown key such as `tolerance:` is an error, not ignored), loaded from YAML with `load_policy`. Per metric: a rule, a `margin` (allowed drop in metric units) and an optional `min_value` floor. Run-level settings: `require_same_dataset`, `require_all_samples`, `max_new_errors`.
+  - Two rules. `no_significant_drop` fails when the data show a drop beyond the margin (one-sided paired sign-flip test, Holm-adjusted across the metrics using it). `non_inferior` passes only when the data show the drop is smaller than the margin (one-sided sign-flip test against -margin). The second needs no multiplicity correction: every metric must pass, so it is an intersection-union test and the overall false-pass rate stays at alpha. A `non_inferior` margin of 0 is rejected, since no finite sample can rule out a drop of exactly zero.
+  - Run-level failures before any statistics: dataset sha256 changed, baseline samples missing from the candidate, more failed samples than allowed, a gated metric missing from either run, fewer than 2 shared samples.
+  - A power column on every check: for `no_significant_drop`, the drop the suite would detect with 80% power at this n; for `non_inferior`, the margin an unchanged system passes with 80% power. Warnings when a drop beyond the margin slipped through for lack of power, or when the margin is tighter than the data can support.
+  - `gate_scores` (plain arrays in, checks out) so the multi-agent and fine-tuning projects can gate without saved runs; `gate_runs` for saved runs. Text and GitHub-markdown output.
+- `llmeval gate BASELINE CANDIDATE --policy P [--json] [--summary-file F]`. New exit code 3 for "gate failed", separate from 1 (crashed) and 2 (bad config/policy).
+- `sim:arithmetic`, a new offline provider: `ArithmeticClient` solves "What is a + b?" and gets a chosen share wrong, picked by a hash of (seed, prompt). Raising `error_rate` only adds errors, so a regression of exactly 7 answers is reproducible in CI.
+- `data/samples/arithmetic_200.jsonl` (synthetic, from `scripts/make_arithmetic_dataset.py`), `configs/arithmetic_sim.yaml` (exact match plus character n-gram similarity), `gates/arithmetic.yaml`, and a committed baseline run in `baselines/arithmetic_sim/`.
+- CI: a new `eval-gate` job reruns the suite from the locked install, gates it against the baseline, writes the table to the job summary, then plants a regression (`error_rate` 0.10 to 0.15) and requires exit code 3.
+- `scripts/simulate_gate.py` and `experiments/gate_operating_characteristics/`: false-fail, detection and false-pass rates of both rules at n = 50, 200, 1000.
+- Tests went from 575 to 614. The locked install passes all 614 on Python 3.12 in a fresh venv, and the two CI gate steps behave as expected locally (exit 0, then exit 3).
+
+**Learned**
+- The 8-sample capitals config is useless as a gate. Even if 4 of 8 answers go from right to wrong, the exact one-sided p is 1/16 = 0.0625. That is why the CI suite is a new 200-sample set, and why every gate result now prints the smallest drop it could have caught.
+- My first `non_inferior` was wrong, and the simulation caught it. It passed when the one-sided 95% bootstrap lower bound cleared -margin. At n = 50 with 10% discordance, a candidate that really was 3 points worse (drop equal to the margin) passed 11.3% of the time instead of at most 5%. With about 5 discordant pairs the bootstrap distribution is lumpy and too narrow, the same small-n undercoverage day 8 found. Switching to the sign-flip test on (d + margin) gave 0.054, 0.051 and 0.043 at n = 50, 200 and 1000, and lost no power at n = 200 and 1000. The 90% bootstrap CI is still shown, but no longer decides anything.
+- Which test needs a multiplicity correction depends on what failing means. "Fail if any metric dropped" is a union of tests, so testing two metrics at 0.05 each inflates false fails and Holm is needed. "Pass only if every metric is shown non-inferior" is an intersection-union test and is already at level alpha with no correction; adding Holm there would only cost power.
+- Non-inferiority is expensive. With a 3-point margin, an unchanged system passed 14% of the time at n = 50, 39% at n = 200 and 90% at n = 1000. So the shipped CI policy uses it only for the graded metric with a 5-point margin, and the gate says when a margin is too tight.
+- A first version of the test helper compared every one of 200 arithmetic answers under two error rates and asserted at most 16 differed (so the exact test would run); with a different seed there were 31 differences. Cut to the first 70 samples, which keeps the exact enumeration and still has both wins and losses.
+
+**Tools added**
+- No new dependencies. The gate is built on day 8's `paired_permutation_test`, `paired_bootstrap_ci`, `holm_adjust` and `minimum_detectable_effect`.
+- GitHub Actions job summaries (`$GITHUB_STEP_SUMMARY`), so the gate table shows up on the PR's checks page without downloading logs.
+
+**Numbers** (simulation, no model involved; `python scripts/simulate_gate.py --trials 1000`, 190 s on 2 vCPUs, Intel Xeon, Python 3.13.18, numpy 2.5.3; baseline accuracy 0.85, 10% discordance, alpha 0.05; Monte Carlo SE about 0.007 near 0.05)
+- `no_significant_drop`, false-fail rate with no real drop: 0.011 (n = 50), 0.026 (n = 200), 0.043 (n = 1000).
+- Detection of a 5-point drop: 0.120, 0.687, 1.000. Of an 8-point drop: 0.360, 0.980, 1.000.
+- The gate's predicted 80%-power drop: about 0.11, 0.055 and 0.025. Measured power at 0.02 and 0.03 for n = 1000: 0.584 and 0.926.
+- `non_inferior`, margin 0.03, false-pass rate (true drop 0.03): sign-flip 0.054, 0.051, 0.043; bootstrap lower bound 0.113, 0.048, 0.038. Unchanged system passes: sign-flip 0.143, 0.392, 0.896; bootstrap 0.245, 0.371, 0.883.
+- CI suite (`configs/arithmetic_sim.yaml`, synthetic data, simulated model): baseline exact match 0.910, char similarity 0.918. With `error_rate=0.15`: exact match 0.875 (7 new errors), one-sided p = 2^-7 = 0.0078, gate fails; char similarity drop 0.0325, non-inferiority p = 0.076 against the 0.05 margin, also fails.
+- No real model was called today (no API keys or model weights reachable from this environment).

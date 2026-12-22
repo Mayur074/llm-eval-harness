@@ -29,7 +29,8 @@ Most LLM projects get judged by "it looked fine when I tried a few prompts." Tha
 | LLM-as-judge: rubric scoring and pairwise comparison with order swapping, JSON repair, Cohen's kappa | done |
 | RAG evals: claim-level faithfulness with quote checking, context recall and precision, answer relevance; LLM and offline variants | done |
 | Statistics: bootstrap CIs (BCa, clustered), Wilson intervals, paired permutation test, Holm correction, power/MDE, Diebold-Mariano | done |
-| Regression gates, HTML report | days 9 and 10 |
+| Regression gates: two explicit rules, run-level checks, power report, CI job with a planted-regression self-test | done |
+| HTML report | day 10 |
 
 ## Quick start
 
@@ -450,6 +451,54 @@ Why these choices:
 
 The last row matters in practice: the MDE from the normal formula is optimistic for discrete scores, so treat it as a lower bound.
 
+## Regression gates
+
+`llmeval gate BASELINE CANDIDATE --policy POLICY` passes or fails a candidate run (new prompt, model or code) against a saved baseline on the same samples. Exit code 0 means pass, 3 means the gate failed, and 1 or 2 mean something broke, so CI can tell "worse" from "misconfigured".
+
+```yaml
+# gates/arithmetic.yaml
+alpha: 0.05
+rule: no_significant_drop          # default rule for every metric below
+metrics:
+  exact_match: {margin: 0.0, min_value: 0.8}
+  char_similarity: {rule: non_inferior, margin: 0.05}
+require_same_dataset: true         # fail if the dataset file changed
+require_all_samples: true          # fail if the candidate skipped baseline samples
+max_new_errors: 0                  # fail on any new failed sample
+```
+
+Each metric gets one of two rules, because "did it get worse?" has two honest answers depending on who carries the burden of proof:
+
+| rule | fails when | false alarms | what a small suite does |
+|---|---|---|---|
+| `no_significant_drop` | the data show a drop larger than `margin` (one-sided paired sign-flip test, Holm-adjusted across metrics) | at most alpha | passes almost everything; the output says which drop it could have caught |
+| `non_inferior` | the data do not show the drop is smaller than `margin` (one-sided sign-flip test against -margin, no adjustment needed because every metric must pass) | at most alpha false passes | fails good changes; the output says which margin it could support |
+
+`min_value` adds a floor on the candidate's mean. Run-level checks (dataset hash, missing samples, new errors, a gated metric missing from a run) fail the gate before any statistics. `gate_scores(baseline_scores, candidate_scores, policy)` runs the same checks on plain arrays, for projects that score their own outputs.
+
+**In CI.** The `eval-gate` job in `.github/workflows/ci.yml` reruns `configs/arithmetic_sim.yaml` (200 synthetic arithmetic questions, a simulated model that gets about 9% wrong, no network) and gates it against the committed run in `baselines/arithmetic_sim`, writing the table to the job summary. A second step plants a regression (`--set model.kwargs.error_rate=0.15`, 7 more wrong answers) and requires exit code 3, so the job also fails if the gate ever stops being able to fail. The 8-sample capitals set could not have been used: even 4 of 8 answers going from right to wrong gives an exact one-sided p of 1/16 = 0.0625.
+
+When scoring changes on purpose, refresh the baseline in the same PR:
+
+```bash
+llmeval run configs/arithmetic_sim.yaml --output-dir /tmp/new-baseline
+rm -rf baselines/arithmetic_sim && cp -r /tmp/new-baseline/arithmetic-sim-*/ baselines/arithmetic_sim
+```
+
+### How often is the gate wrong? (simulation)
+
+`python scripts/simulate_gate.py --trials 1000` runs the real gate on 1,000 simulated suites per cell (baseline accuracy 0.85, 10% of samples discordant). Full write-up: [experiments/gate_operating_characteristics](experiments/gate_operating_characteristics/README.md). Simulated data, not model results:
+
+| | n = 50 | n = 200 | n = 1000 |
+|---|---|---|---|
+| `no_significant_drop` false-fail rate (no real drop) | 0.011 | 0.026 | 0.043 |
+| `no_significant_drop` catches a 5-point drop | 0.120 | 0.687 | 1.000 |
+| `non_inferior` (margin 0.03) passes an unchanged system | 0.143 | 0.392 | 0.896 |
+| `non_inferior` false-pass rate (true drop = margin) | 0.054 | 0.051 | 0.043 |
+| same, with the first version's bootstrap lower bound | 0.113 | 0.048 | 0.038 |
+
+The last row is why `non_inferior` uses the sign-flip test: the bootstrap version passed a candidate that really was 3 points worse twice as often as promised when only a handful of samples differed.
+
 ## Design notes
 
 - **Best-of-references scoring.** If a sample lists several valid answers, it gets the score of its best match, the same way the SQuAD evaluation script does it.
@@ -465,6 +514,8 @@ The last row matters in practice: the MDE from the normal formula is optimistic 
 - **One repair, then fail.** A judge that can't produce valid JSON after being shown its own mistake usually can't apply the rubric either, so more retries mostly buy cost. Failures raise by default because a silently missing judge score would bias the average.
 - **Swapping fixes attribution, not cost.** `order="both"` doubles judge calls, and a biased judge's real preferences get diluted into ties rather than flipped. The simulation shows a judge with 30% position bias rating the clearly better answer at 0.85 instead of 1.0. That's the honest outcome, and the consistency rate says how much to trust it.
 - **RAG metrics are assembled from parts.** Faithfulness and context recall are the same computation (extract claims, verify against the context) applied to the answer or to the reference. Keeping extraction and verification as separate parts means the offline baseline, the LLM version and any future NLI model share one metric and one set of details, so their scores can be compared sample by sample.
+- **A gate has to be able to fail.** CI runs the gate twice: once for real, once on a planted regression that must exit 3. A gate that silently passes everything (wrong path, metric renamed, policy typo) looks exactly like a healthy one otherwise. Policy files are strict (unknown keys are errors) for the same reason.
+- **The simulated model is deterministic and monotone.** `sim:arithmetic` decides which questions to get wrong from a hash of (seed, prompt), so raising `error_rate` only adds errors. "7 more wrong answers" is then exactly reproducible in CI, which no real model allows. Changing `seed` simulates churn between two systems of similar accuracy.
 - **Sampled outputs are not cached by default.** Caching a `temperature > 0` call without a seed would freeze one random draw and hide variance. Greedy and seeded calls are cached. The Anthropic client refuses `seed` rather than ignoring it, since an ignored seed would make the cache treat random output as reproducible.
 
 ## Cache overhead
@@ -492,7 +543,8 @@ src/llmeval/
   store.py        save_run/load_run: one plain-text directory per run, written atomically
   index.py        RunIndex: SQLite index over saved runs, rebuildable from the directories
   compare.py      paired comparison of two runs (CIs, p-values, Holm), power analysis from pilot runs
-  cli.py          llmeval run | compare | power | runs | metrics
+  gate.py         GatePolicy, gate_runs/gate_scores: pass or fail a candidate run against a baseline
+  cli.py          llmeval run | compare | gate | power | runs | metrics
   stats/
     bootstrap.py  Interval, bootstrap_ci (vectorized, clustered), bootstrap_stat, BCa
     proportion.py wilson_ci
@@ -527,13 +579,17 @@ src/llmeval/
     retry.py      RetryPolicy, RetryingClient
     ratelimit.py  RateLimit, TokenBucket, RateLimiter (RPM + TPM), RateLimitedClient
     cache.py      cache_key, DiskCache (SQLite), CachedClient
+    simulated.py  ArithmeticClient: a deterministic model with a tunable error rate (gate tests, CI)
     openai_client.py, anthropic_client.py, hf_client.py
     factory.py    make_client("provider:model")
 tests/
-configs/          example run configs (mock, mock judge, offline RAG, OpenAI, local Qwen)
+configs/          example run configs (mock, mock judge, offline RAG, simulated CI suite, OpenAI, local Qwen)
+gates/            regression gate policies
+baselines/        committed baseline runs the CI gate compares against
 experiments/      write-ups with results.json and the command that produced them
 prompts/          prompt templates
-scripts/          benchmarks, BLEU/ROUGE agreement check, position-bias simulation, RAGTruth baseline, stats calibration
+scripts/          benchmarks, BLEU/ROUGE agreement check, position-bias simulation, RAGTruth baseline, stats calibration,
+                  gate simulation, arithmetic dataset generator
 data/samples/
 requirements.lock pinned, hash-checked dependency versions
 .github/workflows/ci.yml

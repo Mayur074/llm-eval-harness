@@ -46,3 +46,34 @@ jobs:
       - run: llmeval run configs/capitals_mock.yaml --output-dir /tmp/runs
       - run: llmeval run configs/capitals_judge_mock.yaml --output-dir /tmp/runs
       - run: llmeval run configs/rag_mock.yaml --output-dir /tmp/runs
+
+  # Regression gate: rerun the offline eval suite and compare it with the committed baseline.
+  # A drop the policy calls significant fails the PR; the result table goes to the job summary.
+  eval-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install --require-hashes -r requirements.lock && pip install --no-deps -e .
+      - name: Run the eval suite
+        run: llmeval run configs/arithmetic_sim.yaml --output-dir "$RUNNER_TEMP/candidate"
+      - name: Gate against the baseline
+        run: |
+          candidate=$(find "$RUNNER_TEMP/candidate" -mindepth 1 -maxdepth 1 -type d)
+          llmeval gate baselines/arithmetic_sim "$candidate" --policy gates/arithmetic.yaml \
+            --summary-file "$GITHUB_STEP_SUMMARY"
+      # The gate has to be able to fail. Simulate a 5-point accuracy regression and require exit code 3
+      # (gate failed), not 0 (missed it) or 1/2 (crashed or misconfigured).
+      - name: Check the gate catches a planted regression
+        run: |
+          llmeval run configs/arithmetic_sim.yaml --set model.kwargs.error_rate=0.15 \
+            --output-dir "$RUNNER_TEMP/regressed"
+          regressed=$(find "$RUNNER_TEMP/regressed" -mindepth 1 -maxdepth 1 -type d)
+          set +e
+          llmeval gate baselines/arithmetic_sim "$regressed" --policy gates/arithmetic.yaml
+          code=$?
+          set -e
+          if [ "$code" -ne 3 ]; then echo "expected the gate to fail with exit code 3, got $code"; exit 1; fi

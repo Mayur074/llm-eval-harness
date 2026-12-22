@@ -1,0 +1,43 @@
+name: arithmetic-sim
+description: Regression-gate suite. Synthetic data, simulated model.
+model:
+  spec: sim:arithmetic
+  kwargs:
+    error_rate: 0.1
+    seed: 0
+  cache: null
+  cache_sampled: false
+  retry:
+    max_attempts: 4
+    base_delay: 0.5
+    multiplier: 2.0
+    max_delay: 20.0
+    jitter: true
+    max_retry_after: 60.0
+  rate_limit: null
+  pricing: null
+dataset:
+  path: /home/claude/llm-eval-harness/data/samples/arithmetic_200.jsonl
+  name: null
+  limit: null
+  shuffle: false
+metrics:
+- name: exact_match
+  as: null
+  params: {}
+- name: embedding_similarity
+  as: char_similarity
+  params:
+    embedder: hashing
+template: 'Q: {input}
+
+  A:'
+params:
+  temperature: 0.0
+  max_tokens: 256
+  top_p: 1.0
+  stop: []
+  seed: null
+seed: 0
+output_dir: runs
+concurrency: 1
