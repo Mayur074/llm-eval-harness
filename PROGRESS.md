@@ -296,3 +296,36 @@
 - `non_inferior`, margin 0.03, false-pass rate (true drop 0.03): sign-flip 0.054, 0.051, 0.043; bootstrap lower bound 0.113, 0.048, 0.038. Unchanged system passes: sign-flip 0.143, 0.392, 0.896; bootstrap 0.245, 0.371, 0.883.
 - CI suite (`configs/arithmetic_sim.yaml`, synthetic data, simulated model): baseline exact match 0.910, char similarity 0.918. With `error_rate=0.15`: exact match 0.875 (7 new errors), one-sided p = 2^-7 = 0.0078, gate fails; char similarity drop 0.0325, non-inferiority p = 0.076 against the 0.05 margin, also fails.
 - No real model was called today (no API keys or model weights reachable from this environment).
+
+## Day 10 (2026-12-23): static HTML report
+
+**Built**
+- `llmeval.report`, split into a data step and a rendering step:
+  - `build_report(run, baseline=None, slice_by=None, ...)` returns a pydantic `Report`: every aggregate with a 95% CI (Wilson for 0/1 metrics, BCa bootstrap otherwise), per-slice breakdowns, the k lowest-scoring samples per metric, and with a baseline the paired comparison from `compare_runs` plus the k samples that dropped the most.
+  - Slices: keys are picked automatically (scalar values, 2 to 12 levels, not one level per sample, missing values get a "(missing)" level) or named with `--slice-by`. Each level gets a mean, a CI and a test against the rest of the run; the p-values are Holm-adjusted across every slice test in the report. For a two-level key, "a vs rest" and "b vs rest" are the same test, so it is run once and counted once.
+  - Worst samples break ties in run order and record how many samples share the cut-off score, so a list of 5 out of 25 zeros is labelled as such.
+  - `render_html(report)`: one self-contained file, inline CSS and SVG interval plots, collapsible sample cards with the judge's reasoning or the faithfulness claim table (verdict, evidence quote, whether the quote was found), a filterable table of all samples, light and dark mode. No template engine.
+- `llmeval.stats.two_sample_permutation_test`: unpaired permutation test on the difference of means, exact enumeration up to 200,000 label splits, Monte Carlo above with the (count + 1) / (B + 1) estimate.
+- `llmeval report RUN [--baseline B] [--slice-by K ...] [--no-slices] [--worst K] [--json] [-o FILE]`, default output `RUN/report.html`.
+- `SampleResult` now carries the sample's `metadata` (default empty, so older runs still load), which is what makes slicing possible.
+- The arithmetic CI dataset rows are tagged with `op` (add/subtract) and `regroup` (carry or borrow needed). Same questions and answers, so the baseline scores are unchanged (exact match 0.910, char similarity 0.918); the baseline run was regenerated from a clean commit because the dataset hash changed.
+- CI: the `locked` job builds a report for each example run; the `eval-gate` job builds the report against the baseline and uploads it as the `eval-report` artifact, also when the gate fails.
+- Tests went from 614 to 645.
+
+**Learned**
+- Slicing found a bug from day 7 before it found anything about a model. `rag_mini.jsonl` stores its tags as `"metadata": {"topic": ...}`, and the loader put every unknown field into metadata, so the sample's metadata was `{"metadata": {"topic": "landmarks"}}`. Nothing read it until today, so nothing failed. The loader now merges a nested `metadata` object (a top-level key wins) and rejects one that isn't an object, and a CSV cell can hold it as JSON.
+- An untested slice difference is a trap. On the CI suite the regroup slice scores 4.2 points below the rest on exact match (0.886 vs 0.929, n = 88 vs 112). It reads like "the model struggles with carrying", but the raw permutation p is 0.33 and the simulated model picks its errors from a hash of the prompt, so it cannot depend on carrying. This is why the report puts the test next to every slice difference.
+- With unequal group sizes, a two-sided permutation p-value is not uniquely defined. Mine counts splits with |difference| at least as large as observed; scipy's `permutation_test` doubles the smaller one-sided p. On one 7-vs-6 example they gave 0.160 and 0.173. Both are valid; the tests compare one-sided p-values, which agree with scipy's exact test to 1e-12.
+- Model outputs and judge rationales end up in the HTML, so the report is an injection surface. Everything is escaped, and the page also carries a Content-Security-Policy (`default-src 'none'`, the one inline script allowed by its sha256 hash), so a missed escape still could not run a script or load anything. A test writes `<script>` and an `onerror` image into an output, a rationale, a claim and a metadata value, and checks none survive.
+- The first version expanded every drill-down card, and the 200-sample report was 12,700 pixels tall. Collapsing cards to a one-line summary (id, score, other scores) made it scannable; I found this only by taking a screenshot with Playwright, not from the tests.
+
+**Tools added**
+- No new runtime dependencies. `html.escape` and f-strings instead of Jinja2, to keep the core install at four packages.
+- `actions/upload-artifact@v4` in CI, so every PR has a downloadable report.
+- Playwright (already in the environment) to screenshot reports and check the filter script runs with no console errors under the CSP. Not a project dependency.
+
+**Numbers** (no model involved; 2 vCPUs, Intel Xeon 2.10 GHz, Python 3.13.18)
+- Report build time, synthetic 0/1 scores, 3 slice keys with 3, 5 and 8 levels (16 tests): 0.38 s for 200 samples, 2.85 s for 1,000, 13.3 s for 5,000. Rendering is 1 to 11 ms; the rest is 10,000 permutations per test. HTML size 0.03, 0.12 and 0.56 MB.
+- CI suite baseline slices (exact match): add 0.915 (n = 94) vs subtract 0.906 (n = 106), raw p = 1.0; regroup 0.886 (n = 88) vs no regroup 0.929 (n = 112), raw p = 0.33, Holm p = 1.0.
+- Planted regression (`error_rate=0.15`) in the report: exact match -0.035, char similarity -0.0325, two-sided paired p = 0.0156 each (7 of 7 changed samples got worse, 2/2^7), Holm 0.031. The drops section lists 5 of the 7 samples that went from right to wrong and says 7 share that drop. The gate still exits 3.
+- No real model was called today (no API keys or model weights reachable from this environment). Experiments start tomorrow and need either an API key or the Colab notebook for the judge runs.
