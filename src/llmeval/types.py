@@ -41,6 +41,8 @@ class SampleResult(BaseModel):
     output: str
     references: list[str]
     scores: dict[str, float]
+    # the sample's metadata, copied so reports can slice by it; empty in runs saved before it existed
+    metadata: dict[str, Any] = Field(default_factory=dict)
     # metric name -> what the metric chose to explain (judge rationale, raw score, repairs)
     details: dict[str, dict[str, Any]] = Field(default_factory=dict)
     latency_s: float = 0.0

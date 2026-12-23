@@ -1,200 +1,200 @@
-{"id": "arith-001", "question": "What is 59 + 63?", "answer": "122"}
-{"id": "arith-002", "question": "What is 43 - 75?", "answer": "-32"}
-{"id": "arith-003", "question": "What is 61 - 48?", "answer": "13"}
-{"id": "arith-004", "question": "What is 55 + 84?", "answer": "139"}
-{"id": "arith-005", "question": "What is 74 - 27?", "answer": "47"}
-{"id": "arith-006", "question": "What is 27 - 22?", "answer": "5"}
-{"id": "arith-007", "question": "What is 78 + 87?", "answer": "165"}
-{"id": "arith-008", "question": "What is 49 + 22?", "answer": "71"}
-{"id": "arith-009", "question": "What is 97 - 52?", "answer": "45"}
-{"id": "arith-010", "question": "What is 81 - 22?", "answer": "59"}
-{"id": "arith-011", "question": "What is 65 + 50?", "answer": "115"}
-{"id": "arith-012", "question": "What is 80 - 71?", "answer": "9"}
-{"id": "arith-013", "question": "What is 76 + 43?", "answer": "119"}
-{"id": "arith-014", "question": "What is 80 + 11?", "answer": "91"}
-{"id": "arith-015", "question": "What is 61 + 95?", "answer": "156"}
-{"id": "arith-016", "question": "What is 88 - 73?", "answer": "15"}
-{"id": "arith-017", "question": "What is 41 + 51?", "answer": "92"}
-{"id": "arith-018", "question": "What is 34 + 82?", "answer": "116"}
-{"id": "arith-019", "question": "What is 40 - 28?", "answer": "12"}
-{"id": "arith-020", "question": "What is 21 - 20?", "answer": "1"}
-{"id": "arith-021", "question": "What is 75 + 72?", "answer": "147"}
-{"id": "arith-022", "question": "What is 48 - 80?", "answer": "-32"}
-{"id": "arith-023", "question": "What is 25 - 80?", "answer": "-55"}
-{"id": "arith-024", "question": "What is 79 - 36?", "answer": "43"}
-{"id": "arith-025", "question": "What is 66 - 21?", "answer": "45"}
-{"id": "arith-026", "question": "What is 50 + 83?", "answer": "133"}
-{"id": "arith-027", "question": "What is 47 + 33?", "answer": "80"}
-{"id": "arith-028", "question": "What is 33 - 14?", "answer": "19"}
-{"id": "arith-029", "question": "What is 70 + 18?", "answer": "88"}
-{"id": "arith-030", "question": "What is 96 + 26?", "answer": "122"}
-{"id": "arith-031", "question": "What is 14 - 20?", "answer": "-6"}
-{"id": "arith-032", "question": "What is 77 + 45?", "answer": "122"}
-{"id": "arith-033", "question": "What is 37 - 96?", "answer": "-59"}
-{"id": "arith-034", "question": "What is 84 - 45?", "answer": "39"}
-{"id": "arith-035", "question": "What is 73 - 94?", "answer": "-21"}
-{"id": "arith-036", "question": "What is 20 + 51?", "answer": "71"}
-{"id": "arith-037", "question": "What is 72 - 85?", "answer": "-13"}
-{"id": "arith-038", "question": "What is 34 + 41?", "answer": "75"}
-{"id": "arith-039", "question": "What is 44 + 24?", "answer": "68"}
-{"id": "arith-040", "question": "What is 57 - 31?", "answer": "26"}
-{"id": "arith-041", "question": "What is 64 + 17?", "answer": "81"}
-{"id": "arith-042", "question": "What is 28 + 99?", "answer": "127"}
-{"id": "arith-043", "question": "What is 15 + 83?", "answer": "98"}
-{"id": "arith-044", "question": "What is 13 + 25?", "answer": "38"}
-{"id": "arith-045", "question": "What is 87 + 83?", "answer": "170"}
-{"id": "arith-046", "question": "What is 60 - 21?", "answer": "39"}
-{"id": "arith-047", "question": "What is 24 + 14?", "answer": "38"}
-{"id": "arith-048", "question": "What is 34 + 33?", "answer": "67"}
-{"id": "arith-049", "question": "What is 71 + 36?", "answer": "107"}
-{"id": "arith-050", "question": "What is 96 - 12?", "answer": "84"}
-{"id": "arith-051", "question": "What is 89 - 22?", "answer": "67"}
-{"id": "arith-052", "question": "What is 18 + 38?", "answer": "56"}
-{"id": "arith-053", "question": "What is 92 - 48?", "answer": "44"}
-{"id": "arith-054", "question": "What is 65 + 33?", "answer": "98"}
-{"id": "arith-055", "question": "What is 74 + 69?", "answer": "143"}
-{"id": "arith-056", "question": "What is 86 - 22?", "answer": "64"}
-{"id": "arith-057", "question": "What is 35 - 43?", "answer": "-8"}
-{"id": "arith-058", "question": "What is 70 + 82?", "answer": "152"}
-{"id": "arith-059", "question": "What is 99 + 96?", "answer": "195"}
-{"id": "arith-060", "question": "What is 17 + 96?", "answer": "113"}
-{"id": "arith-061", "question": "What is 30 - 53?", "answer": "-23"}
-{"id": "arith-062", "question": "What is 25 - 86?", "answer": "-61"}
-{"id": "arith-063", "question": "What is 95 + 32?", "answer": "127"}
-{"id": "arith-064", "question": "What is 70 - 97?", "answer": "-27"}
-{"id": "arith-065", "question": "What is 82 - 75?", "answer": "7"}
-{"id": "arith-066", "question": "What is 93 - 55?", "answer": "38"}
-{"id": "arith-067", "question": "What is 94 + 42?", "answer": "136"}
-{"id": "arith-068", "question": "What is 81 + 98?", "answer": "179"}
-{"id": "arith-069", "question": "What is 68 - 20?", "answer": "48"}
-{"id": "arith-070", "question": "What is 15 - 79?", "answer": "-64"}
-{"id": "arith-071", "question": "What is 27 - 40?", "answer": "-13"}
-{"id": "arith-072", "question": "What is 55 - 88?", "answer": "-33"}
-{"id": "arith-073", "question": "What is 96 + 55?", "answer": "151"}
-{"id": "arith-074", "question": "What is 49 - 59?", "answer": "-10"}
-{"id": "arith-075", "question": "What is 93 + 20?", "answer": "113"}
-{"id": "arith-076", "question": "What is 86 - 34?", "answer": "52"}
-{"id": "arith-077", "question": "What is 30 + 40?", "answer": "70"}
-{"id": "arith-078", "question": "What is 91 - 67?", "answer": "24"}
-{"id": "arith-079", "question": "What is 96 - 82?", "answer": "14"}
-{"id": "arith-080", "question": "What is 14 - 61?", "answer": "-47"}
-{"id": "arith-081", "question": "What is 94 + 15?", "answer": "109"}
-{"id": "arith-082", "question": "What is 67 - 18?", "answer": "49"}
-{"id": "arith-083", "question": "What is 99 - 30?", "answer": "69"}
-{"id": "arith-084", "question": "What is 77 + 72?", "answer": "149"}
-{"id": "arith-085", "question": "What is 14 - 73?", "answer": "-59"}
-{"id": "arith-086", "question": "What is 49 + 69?", "answer": "118"}
-{"id": "arith-087", "question": "What is 63 + 34?", "answer": "97"}
-{"id": "arith-088", "question": "What is 26 - 11?", "answer": "15"}
-{"id": "arith-089", "question": "What is 96 - 63?", "answer": "33"}
-{"id": "arith-090", "question": "What is 10 + 37?", "answer": "47"}
-{"id": "arith-091", "question": "What is 10 + 96?", "answer": "106"}
-{"id": "arith-092", "question": "What is 34 + 25?", "answer": "59"}
-{"id": "arith-093", "question": "What is 48 + 45?", "answer": "93"}
-{"id": "arith-094", "question": "What is 22 - 70?", "answer": "-48"}
-{"id": "arith-095", "question": "What is 90 + 20?", "answer": "110"}
-{"id": "arith-096", "question": "What is 45 + 67?", "answer": "112"}
-{"id": "arith-097", "question": "What is 42 - 27?", "answer": "15"}
-{"id": "arith-098", "question": "What is 24 - 29?", "answer": "-5"}
-{"id": "arith-099", "question": "What is 12 + 15?", "answer": "27"}
-{"id": "arith-100", "question": "What is 36 - 97?", "answer": "-61"}
-{"id": "arith-101", "question": "What is 81 - 50?", "answer": "31"}
-{"id": "arith-102", "question": "What is 82 - 15?", "answer": "67"}
-{"id": "arith-103", "question": "What is 92 - 68?", "answer": "24"}
-{"id": "arith-104", "question": "What is 57 + 78?", "answer": "135"}
-{"id": "arith-105", "question": "What is 36 - 58?", "answer": "-22"}
-{"id": "arith-106", "question": "What is 11 + 27?", "answer": "38"}
-{"id": "arith-107", "question": "What is 44 - 52?", "answer": "-8"}
-{"id": "arith-108", "question": "What is 57 - 21?", "answer": "36"}
-{"id": "arith-109", "question": "What is 89 + 14?", "answer": "103"}
-{"id": "arith-110", "question": "What is 44 + 30?", "answer": "74"}
-{"id": "arith-111", "question": "What is 84 - 47?", "answer": "37"}
-{"id": "arith-112", "question": "What is 60 + 80?", "answer": "140"}
-{"id": "arith-113", "question": "What is 47 - 24?", "answer": "23"}
-{"id": "arith-114", "question": "What is 40 - 16?", "answer": "24"}
-{"id": "arith-115", "question": "What is 32 + 76?", "answer": "108"}
-{"id": "arith-116", "question": "What is 48 - 61?", "answer": "-13"}
-{"id": "arith-117", "question": "What is 48 + 63?", "answer": "111"}
-{"id": "arith-118", "question": "What is 22 - 81?", "answer": "-59"}
-{"id": "arith-119", "question": "What is 70 - 53?", "answer": "17"}
-{"id": "arith-120", "question": "What is 25 + 71?", "answer": "96"}
-{"id": "arith-121", "question": "What is 99 - 73?", "answer": "26"}
-{"id": "arith-122", "question": "What is 14 - 48?", "answer": "-34"}
-{"id": "arith-123", "question": "What is 97 + 29?", "answer": "126"}
-{"id": "arith-124", "question": "What is 90 - 82?", "answer": "8"}
-{"id": "arith-125", "question": "What is 91 + 21?", "answer": "112"}
-{"id": "arith-126", "question": "What is 20 + 35?", "answer": "55"}
-{"id": "arith-127", "question": "What is 17 + 59?", "answer": "76"}
-{"id": "arith-128", "question": "What is 22 - 60?", "answer": "-38"}
-{"id": "arith-129", "question": "What is 67 + 72?", "answer": "139"}
-{"id": "arith-130", "question": "What is 64 - 20?", "answer": "44"}
-{"id": "arith-131", "question": "What is 38 + 43?", "answer": "81"}
-{"id": "arith-132", "question": "What is 65 - 34?", "answer": "31"}
-{"id": "arith-133", "question": "What is 24 + 18?", "answer": "42"}
-{"id": "arith-134", "question": "What is 77 + 67?", "answer": "144"}
-{"id": "arith-135", "question": "What is 25 - 73?", "answer": "-48"}
-{"id": "arith-136", "question": "What is 42 + 36?", "answer": "78"}
-{"id": "arith-137", "question": "What is 37 + 89?", "answer": "126"}
-{"id": "arith-138", "question": "What is 23 - 35?", "answer": "-12"}
-{"id": "arith-139", "question": "What is 58 + 56?", "answer": "114"}
-{"id": "arith-140", "question": "What is 23 - 86?", "answer": "-63"}
-{"id": "arith-141", "question": "What is 28 - 82?", "answer": "-54"}
-{"id": "arith-142", "question": "What is 91 - 97?", "answer": "-6"}
-{"id": "arith-143", "question": "What is 76 - 73?", "answer": "3"}
-{"id": "arith-144", "question": "What is 73 + 73?", "answer": "146"}
-{"id": "arith-145", "question": "What is 79 + 88?", "answer": "167"}
-{"id": "arith-146", "question": "What is 11 - 53?", "answer": "-42"}
-{"id": "arith-147", "question": "What is 51 + 14?", "answer": "65"}
-{"id": "arith-148", "question": "What is 42 + 87?", "answer": "129"}
-{"id": "arith-149", "question": "What is 58 - 84?", "answer": "-26"}
-{"id": "arith-150", "question": "What is 76 + 15?", "answer": "91"}
-{"id": "arith-151", "question": "What is 38 + 26?", "answer": "64"}
-{"id": "arith-152", "question": "What is 48 - 11?", "answer": "37"}
-{"id": "arith-153", "question": "What is 52 + 30?", "answer": "82"}
-{"id": "arith-154", "question": "What is 93 - 68?", "answer": "25"}
-{"id": "arith-155", "question": "What is 74 + 58?", "answer": "132"}
-{"id": "arith-156", "question": "What is 83 + 21?", "answer": "104"}
-{"id": "arith-157", "question": "What is 64 - 36?", "answer": "28"}
-{"id": "arith-158", "question": "What is 78 - 86?", "answer": "-8"}
-{"id": "arith-159", "question": "What is 71 + 59?", "answer": "130"}
-{"id": "arith-160", "question": "What is 12 + 94?", "answer": "106"}
-{"id": "arith-161", "question": "What is 33 - 48?", "answer": "-15"}
-{"id": "arith-162", "question": "What is 52 - 18?", "answer": "34"}
-{"id": "arith-163", "question": "What is 43 - 48?", "answer": "-5"}
-{"id": "arith-164", "question": "What is 59 + 59?", "answer": "118"}
-{"id": "arith-165", "question": "What is 30 + 92?", "answer": "122"}
-{"id": "arith-166", "question": "What is 40 - 46?", "answer": "-6"}
-{"id": "arith-167", "question": "What is 17 - 14?", "answer": "3"}
-{"id": "arith-168", "question": "What is 63 - 28?", "answer": "35"}
-{"id": "arith-169", "question": "What is 87 + 20?", "answer": "107"}
-{"id": "arith-170", "question": "What is 55 + 62?", "answer": "117"}
-{"id": "arith-171", "question": "What is 88 - 69?", "answer": "19"}
-{"id": "arith-172", "question": "What is 68 + 16?", "answer": "84"}
-{"id": "arith-173", "question": "What is 70 + 29?", "answer": "99"}
-{"id": "arith-174", "question": "What is 14 + 86?", "answer": "100"}
-{"id": "arith-175", "question": "What is 90 + 51?", "answer": "141"}
-{"id": "arith-176", "question": "What is 99 - 80?", "answer": "19"}
-{"id": "arith-177", "question": "What is 34 - 59?", "answer": "-25"}
-{"id": "arith-178", "question": "What is 24 - 17?", "answer": "7"}
-{"id": "arith-179", "question": "What is 88 - 90?", "answer": "-2"}
-{"id": "arith-180", "question": "What is 93 - 25?", "answer": "68"}
-{"id": "arith-181", "question": "What is 26 - 59?", "answer": "-33"}
-{"id": "arith-182", "question": "What is 97 + 25?", "answer": "122"}
-{"id": "arith-183", "question": "What is 14 - 60?", "answer": "-46"}
-{"id": "arith-184", "question": "What is 57 - 34?", "answer": "23"}
-{"id": "arith-185", "question": "What is 55 + 90?", "answer": "145"}
-{"id": "arith-186", "question": "What is 15 - 15?", "answer": "0"}
-{"id": "arith-187", "question": "What is 42 + 13?", "answer": "55"}
-{"id": "arith-188", "question": "What is 39 - 21?", "answer": "18"}
-{"id": "arith-189", "question": "What is 74 + 49?", "answer": "123"}
-{"id": "arith-190", "question": "What is 28 - 64?", "answer": "-36"}
-{"id": "arith-191", "question": "What is 20 - 23?", "answer": "-3"}
-{"id": "arith-192", "question": "What is 18 - 22?", "answer": "-4"}
-{"id": "arith-193", "question": "What is 29 - 13?", "answer": "16"}
-{"id": "arith-194", "question": "What is 65 - 97?", "answer": "-32"}
-{"id": "arith-195", "question": "What is 13 - 73?", "answer": "-60"}
-{"id": "arith-196", "question": "What is 42 - 20?", "answer": "22"}
-{"id": "arith-197", "question": "What is 19 - 25?", "answer": "-6"}
-{"id": "arith-198", "question": "What is 98 - 13?", "answer": "85"}
-{"id": "arith-199", "question": "What is 54 + 32?", "answer": "86"}
-{"id": "arith-200", "question": "What is 39 + 56?", "answer": "95"}
+{"id": "arith-001", "question": "What is 59 + 63?", "answer": "122", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-002", "question": "What is 43 - 75?", "answer": "-32", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-003", "question": "What is 61 - 48?", "answer": "13", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-004", "question": "What is 55 + 84?", "answer": "139", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-005", "question": "What is 74 - 27?", "answer": "47", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-006", "question": "What is 27 - 22?", "answer": "5", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-007", "question": "What is 78 + 87?", "answer": "165", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-008", "question": "What is 49 + 22?", "answer": "71", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-009", "question": "What is 97 - 52?", "answer": "45", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-010", "question": "What is 81 - 22?", "answer": "59", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-011", "question": "What is 65 + 50?", "answer": "115", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-012", "question": "What is 80 - 71?", "answer": "9", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-013", "question": "What is 76 + 43?", "answer": "119", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-014", "question": "What is 80 + 11?", "answer": "91", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-015", "question": "What is 61 + 95?", "answer": "156", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-016", "question": "What is 88 - 73?", "answer": "15", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-017", "question": "What is 41 + 51?", "answer": "92", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-018", "question": "What is 34 + 82?", "answer": "116", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-019", "question": "What is 40 - 28?", "answer": "12", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-020", "question": "What is 21 - 20?", "answer": "1", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-021", "question": "What is 75 + 72?", "answer": "147", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-022", "question": "What is 48 - 80?", "answer": "-32", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-023", "question": "What is 25 - 80?", "answer": "-55", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-024", "question": "What is 79 - 36?", "answer": "43", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-025", "question": "What is 66 - 21?", "answer": "45", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-026", "question": "What is 50 + 83?", "answer": "133", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-027", "question": "What is 47 + 33?", "answer": "80", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-028", "question": "What is 33 - 14?", "answer": "19", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-029", "question": "What is 70 + 18?", "answer": "88", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-030", "question": "What is 96 + 26?", "answer": "122", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-031", "question": "What is 14 - 20?", "answer": "-6", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-032", "question": "What is 77 + 45?", "answer": "122", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-033", "question": "What is 37 - 96?", "answer": "-59", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-034", "question": "What is 84 - 45?", "answer": "39", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-035", "question": "What is 73 - 94?", "answer": "-21", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-036", "question": "What is 20 + 51?", "answer": "71", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-037", "question": "What is 72 - 85?", "answer": "-13", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-038", "question": "What is 34 + 41?", "answer": "75", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-039", "question": "What is 44 + 24?", "answer": "68", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-040", "question": "What is 57 - 31?", "answer": "26", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-041", "question": "What is 64 + 17?", "answer": "81", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-042", "question": "What is 28 + 99?", "answer": "127", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-043", "question": "What is 15 + 83?", "answer": "98", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-044", "question": "What is 13 + 25?", "answer": "38", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-045", "question": "What is 87 + 83?", "answer": "170", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-046", "question": "What is 60 - 21?", "answer": "39", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-047", "question": "What is 24 + 14?", "answer": "38", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-048", "question": "What is 34 + 33?", "answer": "67", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-049", "question": "What is 71 + 36?", "answer": "107", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-050", "question": "What is 96 - 12?", "answer": "84", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-051", "question": "What is 89 - 22?", "answer": "67", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-052", "question": "What is 18 + 38?", "answer": "56", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-053", "question": "What is 92 - 48?", "answer": "44", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-054", "question": "What is 65 + 33?", "answer": "98", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-055", "question": "What is 74 + 69?", "answer": "143", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-056", "question": "What is 86 - 22?", "answer": "64", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-057", "question": "What is 35 - 43?", "answer": "-8", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-058", "question": "What is 70 + 82?", "answer": "152", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-059", "question": "What is 99 + 96?", "answer": "195", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-060", "question": "What is 17 + 96?", "answer": "113", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-061", "question": "What is 30 - 53?", "answer": "-23", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-062", "question": "What is 25 - 86?", "answer": "-61", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-063", "question": "What is 95 + 32?", "answer": "127", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-064", "question": "What is 70 - 97?", "answer": "-27", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-065", "question": "What is 82 - 75?", "answer": "7", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-066", "question": "What is 93 - 55?", "answer": "38", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-067", "question": "What is 94 + 42?", "answer": "136", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-068", "question": "What is 81 + 98?", "answer": "179", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-069", "question": "What is 68 - 20?", "answer": "48", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-070", "question": "What is 15 - 79?", "answer": "-64", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-071", "question": "What is 27 - 40?", "answer": "-13", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-072", "question": "What is 55 - 88?", "answer": "-33", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-073", "question": "What is 96 + 55?", "answer": "151", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-074", "question": "What is 49 - 59?", "answer": "-10", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-075", "question": "What is 93 + 20?", "answer": "113", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-076", "question": "What is 86 - 34?", "answer": "52", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-077", "question": "What is 30 + 40?", "answer": "70", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-078", "question": "What is 91 - 67?", "answer": "24", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-079", "question": "What is 96 - 82?", "answer": "14", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-080", "question": "What is 14 - 61?", "answer": "-47", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-081", "question": "What is 94 + 15?", "answer": "109", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-082", "question": "What is 67 - 18?", "answer": "49", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-083", "question": "What is 99 - 30?", "answer": "69", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-084", "question": "What is 77 + 72?", "answer": "149", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-085", "question": "What is 14 - 73?", "answer": "-59", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-086", "question": "What is 49 + 69?", "answer": "118", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-087", "question": "What is 63 + 34?", "answer": "97", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-088", "question": "What is 26 - 11?", "answer": "15", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-089", "question": "What is 96 - 63?", "answer": "33", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-090", "question": "What is 10 + 37?", "answer": "47", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-091", "question": "What is 10 + 96?", "answer": "106", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-092", "question": "What is 34 + 25?", "answer": "59", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-093", "question": "What is 48 + 45?", "answer": "93", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-094", "question": "What is 22 - 70?", "answer": "-48", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-095", "question": "What is 90 + 20?", "answer": "110", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-096", "question": "What is 45 + 67?", "answer": "112", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-097", "question": "What is 42 - 27?", "answer": "15", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-098", "question": "What is 24 - 29?", "answer": "-5", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-099", "question": "What is 12 + 15?", "answer": "27", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-100", "question": "What is 36 - 97?", "answer": "-61", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-101", "question": "What is 81 - 50?", "answer": "31", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-102", "question": "What is 82 - 15?", "answer": "67", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-103", "question": "What is 92 - 68?", "answer": "24", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-104", "question": "What is 57 + 78?", "answer": "135", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-105", "question": "What is 36 - 58?", "answer": "-22", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-106", "question": "What is 11 + 27?", "answer": "38", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-107", "question": "What is 44 - 52?", "answer": "-8", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-108", "question": "What is 57 - 21?", "answer": "36", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-109", "question": "What is 89 + 14?", "answer": "103", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-110", "question": "What is 44 + 30?", "answer": "74", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-111", "question": "What is 84 - 47?", "answer": "37", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-112", "question": "What is 60 + 80?", "answer": "140", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-113", "question": "What is 47 - 24?", "answer": "23", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-114", "question": "What is 40 - 16?", "answer": "24", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-115", "question": "What is 32 + 76?", "answer": "108", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-116", "question": "What is 48 - 61?", "answer": "-13", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-117", "question": "What is 48 + 63?", "answer": "111", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-118", "question": "What is 22 - 81?", "answer": "-59", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-119", "question": "What is 70 - 53?", "answer": "17", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-120", "question": "What is 25 + 71?", "answer": "96", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-121", "question": "What is 99 - 73?", "answer": "26", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-122", "question": "What is 14 - 48?", "answer": "-34", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-123", "question": "What is 97 + 29?", "answer": "126", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-124", "question": "What is 90 - 82?", "answer": "8", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-125", "question": "What is 91 + 21?", "answer": "112", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-126", "question": "What is 20 + 35?", "answer": "55", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-127", "question": "What is 17 + 59?", "answer": "76", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-128", "question": "What is 22 - 60?", "answer": "-38", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-129", "question": "What is 67 + 72?", "answer": "139", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-130", "question": "What is 64 - 20?", "answer": "44", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-131", "question": "What is 38 + 43?", "answer": "81", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-132", "question": "What is 65 - 34?", "answer": "31", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-133", "question": "What is 24 + 18?", "answer": "42", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-134", "question": "What is 77 + 67?", "answer": "144", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-135", "question": "What is 25 - 73?", "answer": "-48", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-136", "question": "What is 42 + 36?", "answer": "78", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-137", "question": "What is 37 + 89?", "answer": "126", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-138", "question": "What is 23 - 35?", "answer": "-12", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-139", "question": "What is 58 + 56?", "answer": "114", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-140", "question": "What is 23 - 86?", "answer": "-63", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-141", "question": "What is 28 - 82?", "answer": "-54", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-142", "question": "What is 91 - 97?", "answer": "-6", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-143", "question": "What is 76 - 73?", "answer": "3", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-144", "question": "What is 73 + 73?", "answer": "146", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-145", "question": "What is 79 + 88?", "answer": "167", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-146", "question": "What is 11 - 53?", "answer": "-42", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-147", "question": "What is 51 + 14?", "answer": "65", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-148", "question": "What is 42 + 87?", "answer": "129", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-149", "question": "What is 58 - 84?", "answer": "-26", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-150", "question": "What is 76 + 15?", "answer": "91", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-151", "question": "What is 38 + 26?", "answer": "64", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-152", "question": "What is 48 - 11?", "answer": "37", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-153", "question": "What is 52 + 30?", "answer": "82", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-154", "question": "What is 93 - 68?", "answer": "25", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-155", "question": "What is 74 + 58?", "answer": "132", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-156", "question": "What is 83 + 21?", "answer": "104", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-157", "question": "What is 64 - 36?", "answer": "28", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-158", "question": "What is 78 - 86?", "answer": "-8", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-159", "question": "What is 71 + 59?", "answer": "130", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-160", "question": "What is 12 + 94?", "answer": "106", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-161", "question": "What is 33 - 48?", "answer": "-15", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-162", "question": "What is 52 - 18?", "answer": "34", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-163", "question": "What is 43 - 48?", "answer": "-5", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-164", "question": "What is 59 + 59?", "answer": "118", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-165", "question": "What is 30 + 92?", "answer": "122", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-166", "question": "What is 40 - 46?", "answer": "-6", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-167", "question": "What is 17 - 14?", "answer": "3", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-168", "question": "What is 63 - 28?", "answer": "35", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-169", "question": "What is 87 + 20?", "answer": "107", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-170", "question": "What is 55 + 62?", "answer": "117", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-171", "question": "What is 88 - 69?", "answer": "19", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-172", "question": "What is 68 + 16?", "answer": "84", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-173", "question": "What is 70 + 29?", "answer": "99", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-174", "question": "What is 14 + 86?", "answer": "100", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-175", "question": "What is 90 + 51?", "answer": "141", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-176", "question": "What is 99 - 80?", "answer": "19", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-177", "question": "What is 34 - 59?", "answer": "-25", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-178", "question": "What is 24 - 17?", "answer": "7", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-179", "question": "What is 88 - 90?", "answer": "-2", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-180", "question": "What is 93 - 25?", "answer": "68", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-181", "question": "What is 26 - 59?", "answer": "-33", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-182", "question": "What is 97 + 25?", "answer": "122", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-183", "question": "What is 14 - 60?", "answer": "-46", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-184", "question": "What is 57 - 34?", "answer": "23", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-185", "question": "What is 55 + 90?", "answer": "145", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-186", "question": "What is 15 - 15?", "answer": "0", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-187", "question": "What is 42 + 13?", "answer": "55", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-188", "question": "What is 39 - 21?", "answer": "18", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-189", "question": "What is 74 + 49?", "answer": "123", "metadata": {"op": "add", "regroup": true}}
+{"id": "arith-190", "question": "What is 28 - 64?", "answer": "-36", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-191", "question": "What is 20 - 23?", "answer": "-3", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-192", "question": "What is 18 - 22?", "answer": "-4", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-193", "question": "What is 29 - 13?", "answer": "16", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-194", "question": "What is 65 - 97?", "answer": "-32", "metadata": {"op": "subtract", "regroup": true}}
+{"id": "arith-195", "question": "What is 13 - 73?", "answer": "-60", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-196", "question": "What is 42 - 20?", "answer": "22", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-197", "question": "What is 19 - 25?", "answer": "-6", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-198", "question": "What is 98 - 13?", "answer": "85", "metadata": {"op": "subtract", "regroup": false}}
+{"id": "arith-199", "question": "What is 54 + 32?", "answer": "86", "metadata": {"op": "add", "regroup": false}}
+{"id": "arith-200", "question": "What is 39 + 56?", "answer": "95", "metadata": {"op": "add", "regroup": true}}

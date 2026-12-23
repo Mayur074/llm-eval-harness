@@ -49,3 +49,25 @@ def test_unsupported_format(tmp_path):
     p.write_text("hi")
     with pytest.raises(DatasetError):
         load_dataset(p)
+
+
+def test_nested_metadata_object_is_merged(tmp_path):
+    p = tmp_path / "d.jsonl"
+    p.write_text('{"id": "a", "question": "q", "metadata": {"topic": "geo", "level": 1}, "level": 2}\n',
+                 encoding="utf-8")
+    # a top-level key wins over the same key inside "metadata"
+    assert load_dataset(p)[0].metadata == {"topic": "geo", "level": 2}
+
+
+def test_metadata_json_in_a_csv_cell(tmp_path):
+    p = tmp_path / "d.csv"
+    p.write_text('id,question,metadata\na,q,"{""topic"": ""geo""}"\nb,q2,\n', encoding="utf-8")
+    samples = load_dataset(p)
+    assert samples[0].metadata == {"topic": "geo"} and samples[1].metadata == {}
+
+
+def test_metadata_must_be_an_object(tmp_path):
+    p = tmp_path / "d.jsonl"
+    p.write_text('{"id": "a", "question": "q", "metadata": ["x"]}\n', encoding="utf-8")
+    with pytest.raises(DatasetError, match="must be an object"):
+        load_dataset(p)

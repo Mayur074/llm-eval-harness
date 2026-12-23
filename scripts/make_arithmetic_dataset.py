@@ -2,7 +2,9 @@
 
     python scripts/make_arithmetic_dataset.py --n 200 --seed 0 --out data/samples/arithmetic_200.jsonl
 
-Two-digit addition and subtraction. The data is synthetic on purpose: the gate
+Two-digit addition and subtraction. Each row is tagged with its operation and
+whether the ones digits carry (addition) or borrow (subtraction), so reports
+can break results down by them. The data is synthetic on purpose: the gate
 suite tests the harness (scoring, pairing, the gate's statistics), and a
 synthetic set with a simulated model makes every number reproducible offline.
 """
@@ -15,7 +17,7 @@ import random
 from pathlib import Path
 
 
-def make_rows(n: int, seed: int) -> list[dict[str, str]]:
+def make_rows(n: int, seed: int) -> list[dict[str, object]]:
     rng = random.Random(seed)
     rows, seen = [], set()
     while len(rows) < n:
@@ -24,8 +26,10 @@ def make_rows(n: int, seed: int) -> list[dict[str, str]]:
             continue
         seen.add((a, op, b))
         value = a + b if op == "+" else a - b
+        regroup = (a % 10 + b % 10 >= 10) if op == "+" else (a % 10 < b % 10)
         rows.append({"id": f"arith-{len(rows) + 1:03d}", "question": f"What is {a} {op} {b}?",
-                     "answer": str(value)})
+                     "answer": str(value),
+                     "metadata": {"op": "add" if op == "+" else "subtract", "regroup": regroup}})
     return rows
 
 

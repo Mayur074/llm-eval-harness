@@ -201,6 +201,7 @@ def run_eval(
     results = [
         SampleResult(
             sample_id=s.id, input=s.input, output=p.output, references=s.references, scores=sc, details=dt,
+            metadata=s.metadata,
             latency_s=p.latency_s, input_tokens=p.input_tokens, output_tokens=p.output_tokens,
             cached=p.cached, wait_s=p.wait_s, retries=p.retries, error=p.error,
         )
