@@ -4,12 +4,13 @@
     llmeval compare RUN_A RUN_B [--confidence C] [--n-resamples N] [--seed S] [--json]
     llmeval gate BASELINE CANDIDATE --policy POLICY [--json] [--summary-file FILE]
     llmeval power RUN_A [RUN_B] [--sizes 50 200 1000] [--alpha A] [--power P] [--json]
+    llmeval report RUN [--baseline RUN] [--slice-by KEY ...] [--worst K] [-o FILE] [--json]
     llmeval runs [DIR] [--model M] [--name N] [--limit K] [--rebuild] [--json]
     llmeval metrics
 
 Exit codes: 0 success, 1 the run or comparison failed, 2 bad config or arguments,
 3 a regression gate failed (so CI can tell "worse" from "broken").
-argparse keeps the CLI dependency-free; there are only six commands.
+argparse keeps the CLI dependency-free; there are only seven commands.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ from .index import INDEX_FILE, RunIndex
 from .metrics import MetricError, MetricRequirementError, UnknownMetricError, list_metrics
 from .models import ConfigError as ModelConfigError
 from .models import ModelError
+from .report import ReportError, build_report, render_html
 from .runner import ProgressFn
 from .stats import metric_intervals
 from .store import RunStoreError, load_run, save_run
@@ -39,8 +41,8 @@ from .usage import RunStats
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_GATE_FAILED = 0, 1, 2, 3
 
 # Errors the user can fix by editing the config or the dataset.
-_CONFIG_ERRORS = (RunConfigError, GatePolicyError, DatasetError, MetricRequirementError, UnknownMetricError,
-                  ModelConfigError)
+_CONFIG_ERRORS = (RunConfigError, GatePolicyError, ReportError, DatasetError, MetricRequirementError,
+                  UnknownMetricError, ModelConfigError)
 
 log = logging.getLogger("llmeval")
 
@@ -96,6 +98,20 @@ def _build_parser() -> argparse.ArgumentParser:
     pw.add_argument("--alpha", type=_unit_interval, default=0.05)
     pw.add_argument("--power", type=_unit_interval, default=0.8)
     pw.add_argument("--json", action="store_true")
+
+    rp = sub.add_parser("report", help="write a static HTML report for a run")
+    rp.add_argument("run", type=Path)
+    rp.add_argument("--baseline", type=Path, help="a baseline run to compare against")
+    rp.add_argument("--slice-by", nargs="+", metavar="KEY",
+                    help="metadata keys to break results down by (default: picked automatically)")
+    rp.add_argument("--no-slices", action="store_true", help="skip the per-slice breakdown")
+    rp.add_argument("--max-levels", type=_positive_int, default=12,
+                    help="automatic slicing skips keys with more distinct values than this (default 12)")
+    rp.add_argument("--worst", type=int, default=5, metavar="K", help="lowest-scoring samples shown per metric")
+    rp.add_argument("--confidence", type=_unit_interval, default=0.95)
+    rp.add_argument("--seed", type=int, default=0)
+    rp.add_argument("-o", "--output", type=Path, help="output file (default: RUN/report.html)")
+    rp.add_argument("--json", action="store_true", help="write the report data as JSON instead of HTML")
 
     runs = sub.add_parser("runs", help="list saved runs from the run index, newest first")
     runs.add_argument("dir", type=Path, nargs="?", default=Path("runs"), help="runs directory (default: runs)")
@@ -193,6 +209,24 @@ def _cmd_power(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _cmd_report(args: argparse.Namespace) -> int:
+    if args.no_slices and args.slice_by:
+        print("error: --slice-by and --no-slices are mutually exclusive", file=sys.stderr)
+        return EXIT_USAGE
+    record = load_run(args.run)
+    baseline = load_run(args.baseline) if args.baseline else None
+    report = build_report(record, baseline=baseline, slice_by=[] if args.no_slices else args.slice_by,
+                          max_levels=args.max_levels, worst_k=args.worst, confidence=args.confidence,
+                          seed=args.seed)
+    out = args.output or args.run / ("report.json" if args.json else "report.html")
+    text = report.model_dump_json(indent=2) if args.json else render_html(report)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    sliced = ", ".join(g.key for g in report.slices) or "none"
+    print(f"wrote {out} ({report.n_samples} samples, slices: {sliced})")
+    return EXIT_OK
+
+
 def _cmd_runs(args: argparse.Namespace) -> int:
     if not args.dir.is_dir():
         print(f"error: no runs directory at {args.dir}", file=sys.stderr)
@@ -237,6 +271,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _cmd_gate(args)
         if args.command == "power":
             return _cmd_power(args)
+        if args.command == "report":
+            return _cmd_report(args)
         print("\n".join(list_metrics()))
         return EXIT_OK
     except _CONFIG_ERRORS as e:

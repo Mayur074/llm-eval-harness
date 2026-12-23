@@ -11,6 +11,7 @@ from .paired import SignificanceResult, holm_adjust, paired_bootstrap_ci, paired
 from .power import PowerRow, ci_halfwidth, mde_table, minimum_detectable_effect, required_sample_size
 from .proportion import is_binary, wilson_ci
 from .summary import metric_intervals
+from .twosample import two_sample_permutation_test
 
 __all__ = [
     "Interval",
@@ -30,5 +31,6 @@ __all__ = [
     "paired_permutation_test",
     "required_sample_size",
     "resample_indices",
+    "two_sample_permutation_test",
     "wilson_ci",
 ]

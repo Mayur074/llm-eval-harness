@@ -30,7 +30,8 @@ Most LLM projects get judged by "it looked fine when I tried a few prompts." Tha
 | RAG evals: claim-level faithfulness with quote checking, context recall and precision, answer relevance; LLM and offline variants | done |
 | Statistics: bootstrap CIs (BCa, clustered), Wilson intervals, paired permutation test, Holm correction, power/MDE, Diebold-Mariano | done |
 | Regression gates: two explicit rules, run-level checks, power report, CI job with a planted-regression self-test | done |
-| HTML report | day 10 |
+| Static HTML report: CIs, per-slice breakdowns with slice-vs-rest tests, worst samples with judge rationales, baseline diff | done |
+| Experiments (judge bias, metric vs human correlation, sample size) | days 11 to 13 |
 
 ## Quick start
 
@@ -319,7 +320,10 @@ One JSON object per line (or one CSV row):
 - `input`, `question` or `prompt`: the model input (required)
 - `references`, `reference`, `answers` or `answer`: one or more correct answers
 - `context`: retrieved passages (used by the RAG metrics later)
-- any other field is kept in `metadata`
+- `metadata`: an optional object of tags (topic, difficulty, source); its keys are merged into the sample's metadata
+- any other field is kept in `metadata` too
+
+Metadata is saved with every sample's result, so `llmeval report` can break scores down by it.
 
 ## LLM-as-judge
 
@@ -499,6 +503,27 @@ rm -rf baselines/arithmetic_sim && cp -r /tmp/new-baseline/arithmetic-sim-*/ bas
 
 The last row is why `non_inferior` uses the sign-flip test: the bootstrap version passed a candidate that really was 3 points worse twice as often as promised when only a handful of samples differed.
 
+## Reports
+
+```bash
+llmeval report runs/<run_id>                                   # writes runs/<run_id>/report.html
+llmeval report runs/<run_id> --baseline baselines/arithmetic_sim --slice-by op regroup -o report.html
+llmeval report runs/<run_id> --json -o report.json             # the same content as data
+```
+
+One self-contained HTML file (inline CSS and SVG, no network access) with:
+
+- **Scores** with 95% CIs (Wilson for 0/1 metrics, BCa bootstrap otherwise) and a small interval plot per metric.
+- **Against the baseline** (with `--baseline`): the paired comparison from `llmeval compare`, with delta CIs, win/loss/tie counts and Holm-adjusted p-values.
+- **Slices**: per-level means and CIs for each metadata key. Keys are picked automatically (scalar values, 2 to 12 levels, not one level per sample) or named with `--slice-by`. Each level is tested against the rest of the run with a two-sample permutation test, and the p-values are Holm-adjusted across every slice test in the report. A report with 30 slices would otherwise show one or two "significant" slices by chance alone.
+- **Lowest-scoring samples** per metric, as collapsible cards with input, output, references and whatever the metric explained: a judge's reasoning, the faithfulness claim table with verdicts and evidence quotes. When more samples tie at the cut-off than are shown, the report says how many.
+- **Biggest drops against the baseline**, with the baseline's output next to the new one.
+- **All samples** in a table with a text filter.
+
+On the CI suite, the regroup slice (carry or borrow needed) scores 4.2 points below the rest on exact match. That looks like a finding, but the raw p is 0.33 and the simulated model picks its errors by hash, so it is noise; the report shows the difference and its test side by side for exactly this reason. CI builds the report for the gated run and keeps it as the `eval-report` artifact.
+
+Model outputs and judge text are untrusted, so everything is escaped and the page carries a Content-Security-Policy with no network access and one inline script pinned by its sha256 hash. The same inputs give a byte-identical file. Building a report takes 0.4 s for 200 samples and 13 s for 5,000 samples with 16 slice tests (2 vCPUs); almost all of it is the 10,000 permutations per test.
+
 ## Design notes
 
 - **Best-of-references scoring.** If a sample lists several valid answers, it gets the score of its best match, the same way the SQuAD evaluation script does it.
@@ -514,6 +539,8 @@ The last row is why `non_inferior` uses the sign-flip test: the bootstrap versio
 - **One repair, then fail.** A judge that can't produce valid JSON after being shown its own mistake usually can't apply the rubric either, so more retries mostly buy cost. Failures raise by default because a silently missing judge score would bias the average.
 - **Swapping fixes attribution, not cost.** `order="both"` doubles judge calls, and a biased judge's real preferences get diluted into ties rather than flipped. The simulation shows a judge with 30% position bias rating the clearly better answer at 0.85 instead of 1.0. That's the honest outcome, and the consistency rate says how much to trust it.
 - **RAG metrics are assembled from parts.** Faithfulness and context recall are the same computation (extract claims, verify against the context) applied to the answer or to the reference. Keeping extraction and verification as separate parts means the offline baseline, the LLM version and any future NLI model share one metric and one set of details, so their scores can be compared sample by sample.
+- **No template engine for the report.** The HTML is built with f-strings and `html.escape`, about 350 lines. Jinja2 would be one more runtime dependency for every user of a library whose main job is scoring, and its autoescaping would still need the CSP as a second line of defence. The report model (`Report`, pydantic) is separate from the renderer, so a different front end can use `--json`.
+- **Slice tests are against the rest, not between levels.** "Is this slice worse than everything else?" is one test per level; all pairs of levels grow quadratically and are harder to read. For a two-level key both directions are the same test, so it is run once and counted once in the Holm correction.
 - **A gate has to be able to fail.** CI runs the gate twice: once for real, once on a planted regression that must exit 3. A gate that silently passes everything (wrong path, metric renamed, policy typo) looks exactly like a healthy one otherwise. Policy files are strict (unknown keys are errors) for the same reason.
 - **The simulated model is deterministic and monotone.** `sim:arithmetic` decides which questions to get wrong from a hash of (seed, prompt), so raising `error_rate` only adds errors. "7 more wrong answers" is then exactly reproducible in CI, which no real model allows. Changing `seed` simulates churn between two systems of similar accuracy.
 - **Sampled outputs are not cached by default.** Caching a `temperature > 0` call without a seed would freeze one random draw and hide variance. Greedy and seeded calls are cached. The Anthropic client refuses `seed` rather than ignoring it, since an ignored seed would make the cache treat random output as reproducible.
@@ -544,11 +571,15 @@ src/llmeval/
   index.py        RunIndex: SQLite index over saved runs, rebuildable from the directories
   compare.py      paired comparison of two runs (CIs, p-values, Holm), power analysis from pilot runs
   gate.py         GatePolicy, gate_runs/gate_scores: pass or fail a candidate run against a baseline
-  cli.py          llmeval run | compare | gate | power | runs | metrics
+  cli.py          llmeval run | compare | gate | power | report | runs | metrics
+  report/
+    build.py      build_report(): Report model, CIs, slices with slice-vs-rest tests, worst samples, drops
+    html.py       render_html(): one self-contained HTML file, escaped, CSP-pinned script
   stats/
     bootstrap.py  Interval, bootstrap_ci (vectorized, clustered), bootstrap_stat, BCa
     proportion.py wilson_ci
     paired.py     paired permutation test, paired bootstrap CI, Holm adjustment
+    twosample.py  two-sample permutation test (slice vs rest), exact or Monte Carlo
     power.py      minimum detectable effect, required sample size, mde_table
     forecast.py   Diebold-Mariano test with the HLN correction
     distributions.py  normal and Student t without scipy

@@ -405,3 +405,70 @@ def test_metric_intervals_pick_wilson_for_binary_and_bootstrap_otherwise():
     assert cis["f1"].method in ("bca", "percentile")
     assert cis["f1"].estimate == pytest.approx(res.aggregates["f1"])
     assert metric_intervals(_result({"em": [1.0]})) == {}
+
+
+# ------------------------------------------------------------------ two-sample permutation test
+
+
+def test_two_sample_exact_matches_scipy_one_sided():
+    from scipy import stats as sps
+
+    from llmeval.stats import two_sample_permutation_test
+
+    rng = np.random.default_rng(3)
+    x, y = rng.normal(0.4, 1, 7), rng.normal(0, 1, 6)
+
+    def diff(a, b, axis):
+        return a.mean(axis=axis) - b.mean(axis=axis)
+
+    for alt in ("greater", "less"):
+        ours = two_sample_permutation_test(x, y, alternative=alt)
+        ref = sps.permutation_test((x, y), diff, permutation_type="independent", alternative=alt).pvalue
+        assert ours.method == "exact" and ours.p_value == pytest.approx(ref, abs=1e-12)
+
+
+def test_two_sample_monte_carlo_close_to_exact():
+    from llmeval.stats import two_sample_permutation_test
+
+    rng = np.random.default_rng(4)
+    x, y = rng.normal(0.5, 1, 9), rng.normal(0, 1, 8)
+    exact = two_sample_permutation_test(x, y)
+    mc = two_sample_permutation_test(x, y, n_resamples=40_000, exact_max_splits=0, seed=1)
+    assert mc.method == "monte_carlo" and mc.p_value == pytest.approx(exact.p_value, abs=0.01)
+
+
+def test_two_sample_large_groups_agree_with_t_test():
+    from scipy import stats as sps
+
+    from llmeval.stats import two_sample_permutation_test
+
+    rng = np.random.default_rng(5)
+    x, y = rng.normal(0.3, 1, 150), rng.normal(0, 1, 200)
+    p = two_sample_permutation_test(x, y, n_resamples=20_000).p_value
+    assert p == pytest.approx(sps.ttest_ind(x, y).pvalue, abs=0.01)
+
+
+def test_two_sample_size_under_the_null():
+    from llmeval.stats import two_sample_permutation_test
+
+    rng = np.random.default_rng(6)
+    rejections = 0
+    for _ in range(300):
+        x, y = rng.random(40) < 0.7, rng.random(25) < 0.7
+        rejections += two_sample_permutation_test(x, y, n_resamples=999, seed=rng).p_value < 0.05
+    assert rejections / 300 < 0.09  # nominal 0.05; Monte Carlo SE about 0.013
+
+
+def test_two_sample_edge_cases():
+    from llmeval.stats import two_sample_permutation_test
+
+    assert two_sample_permutation_test([1, 1, 1], [1, 1]).p_value == 1.0
+    assert two_sample_permutation_test([1.0], [0.0]).p_value == 1.0  # 2 splits, both as extreme
+    with pytest.raises(ValueError):
+        two_sample_permutation_test([], [1.0])
+    with pytest.raises(ValueError):
+        two_sample_permutation_test([np.nan], [1.0])
+    with pytest.raises(ValueError):
+        two_sample_permutation_test([1.0], [0.0], alternative="bigger")
+    mc = two_sample_permutation_test(np.arange(30.0), np.arange(30.0) + 100, exact_max_splits=0, n_resamples=99)
+    assert mc.p_value == pytest.approx(1 / 100)  # never exactly 0

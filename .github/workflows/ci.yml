@@ -46,6 +46,8 @@ jobs:
       - run: llmeval run configs/capitals_mock.yaml --output-dir /tmp/runs
       - run: llmeval run configs/capitals_judge_mock.yaml --output-dir /tmp/runs
       - run: llmeval run configs/rag_mock.yaml --output-dir /tmp/runs
+      - name: Build a report for every run
+        run: for d in /tmp/runs/*/; do llmeval report "$d"; done
 
   # Regression gate: rerun the offline eval suite and compare it with the committed baseline.
   # A drop the policy calls significant fails the PR; the result table goes to the job summary.
@@ -65,6 +67,19 @@ jobs:
           candidate=$(find "$RUNNER_TEMP/candidate" -mindepth 1 -maxdepth 1 -type d)
           llmeval gate baselines/arithmetic_sim "$candidate" --policy gates/arithmetic.yaml \
             --summary-file "$GITHUB_STEP_SUMMARY"
+      # The HTML report (scores with CIs, slices by operation and carry/borrow, the samples that got worse)
+      # is kept as a downloadable artifact on the run, also when the gate fails.
+      - name: Build the HTML report
+        if: always()
+        run: |
+          candidate=$(find "$RUNNER_TEMP/candidate" -mindepth 1 -maxdepth 1 -type d)
+          llmeval report "$candidate" --baseline baselines/arithmetic_sim -o "$RUNNER_TEMP/report/eval-report.html"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: ${{ runner.temp }}/report/eval-report.html
+          if-no-files-found: warn
       # The gate has to be able to fail. Simulate a 5-point accuracy regression and require exit code 3
       # (gate failed), not 0 (missed it) or 1/2 (crashed or misconfigured).
       - name: Check the gate catches a planted regression
