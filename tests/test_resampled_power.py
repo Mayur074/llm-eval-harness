@@ -11,6 +11,7 @@ from llmeval.stats import (
     paired_permutation_test,
     resampled_mde,
     resampled_power,
+    resampled_power_curve,
 )
 from llmeval.stats.power import PowerRow
 
@@ -22,11 +23,64 @@ def _pilot(n: int = 400, seed: int = 0) -> np.ndarray:
 
 
 @pytest.mark.parametrize("test", ["sign_flip", "t"])
-def test_false_positive_rate_is_near_alpha_with_no_effect(test):
-    res = resampled_power(_pilot(), 100, shift=0.0, test=test, n_trials=2000, seed=1)
-    assert res.effect == 0.0
-    assert res.power.low <= 0.05 <= res.power.high + 0.01
-    assert res.power.estimate < 0.08
+def test_false_positive_rate_is_near_alpha_for_continuous_differences(test):
+    d = np.random.default_rng(0).gamma(2.0, 1.0, size=400) - 1.8  # skewed, continuous
+    res = resampled_power(d, 100, shift=0.0, test=test, n_trials=2000, seed=1)
+    assert res.effect == 0.0 and res.effect_model == "shift"
+    assert 0.03 < res.power.estimate < 0.08
+
+
+def test_tilting_keeps_discrete_differences_discrete_and_the_test_conservative():
+    """With 70% ties the sign-flip test is conservative; shifting hides that, tilting does not."""
+    d = _pilot()
+    tilted = resampled_power(d, 100, shift=0.0, n_trials=3000, seed=1)
+    shifted = resampled_power(d, 100, shift=0.0, effect_model="shift", n_trials=3000, seed=1)
+    assert tilted.effect_model == "tilt"
+    assert tilted.power.high < 0.05  # conservative, as day 8's simulation found for 0/1 scores
+    assert shifted.power.low <= 0.05 <= shifted.power.high  # every pair non-zero after shifting
+    # Shifting overstates power for discrete data in the same way the normal formula does.
+    t = resampled_power(d, 100, shift=0.05, n_trials=3000, seed=2).power.estimate
+    s = resampled_power(d, 100, shift=0.05, effect_model="shift", n_trials=3000, seed=2).power.estimate
+    assert s > t + 0.03
+
+
+def test_tilt_weights_hit_the_target_mean_on_the_pilot_support():
+    from llmeval.stats.resampled import _TiltDraws
+
+    d = _pilot()
+    draws = _TiltDraws(d, 50, n_trials=5, n_permutations=5, test="sign_flip", rng=np.random.default_rng(0))
+    assert list(draws.values) == [-1.0, 0.0, 1.0]
+    for target in (-0.5, 0.0, float(d.mean()), 0.3, 0.9):
+        w = draws.weights(target)
+        assert w @ draws.values == pytest.approx(target, abs=1e-9)
+        assert np.all(w > 0) and w.sum() == pytest.approx(1.0)
+    # At the pilot's own mean the tilt is the identity: the pilot's own frequencies.
+    w0 = draws.weights(float(d.mean()))
+    assert w0 == pytest.approx(np.unique(d, return_counts=True)[1] / d.size, abs=1e-9)
+    for out_of_range in (-1.0, 1.0, 1.5):
+        with pytest.raises(ValueError, match="strictly between"):
+            draws.weights(out_of_range)
+
+
+def test_auto_picks_tilt_only_for_few_levels_with_replacement():
+    d_cont = np.random.default_rng(0).normal(size=100)
+    assert resampled_power(d_cont, 30, n_trials=10).effect_model == "shift"
+    assert resampled_power(_pilot(), 30, n_trials=10).effect_model == "tilt"
+    assert resampled_power(_pilot(), 30, n_trials=10, replace=False).effect_model == "shift"
+    with pytest.raises(ValueError, match="with replacement"):
+        resampled_power(_pilot(), 30, effect_model="tilt", replace=False)
+    with pytest.raises(ValueError):
+        resampled_power(_pilot(), 30, effect_model="stretch")
+
+
+def test_tilted_mde_stops_at_the_edge_of_the_support():
+    d = np.array([0.0] * 95 + [1.0] * 5)  # B only ever wins or ties
+    with pytest.raises(ValueError, match="no pilot difference"):
+        resampled_mde(d, 20, alternative="less")
+    with pytest.raises(ValueError, match="detected with power"):
+        resampled_mde(d, 2, n_trials=200)  # two samples can never reach p < 0.05
+    mde = resampled_mde(d, 100, n_trials=500)
+    assert 0 < mde.mde < 1 and mde.effect_model == "tilt"
 
 
 def test_default_shift_is_the_pilot_mean():
@@ -88,8 +142,10 @@ def test_without_replacement_at_full_size_gives_the_pilot_every_time():
 def test_identical_differences_have_power_one_for_t_and_zero_without_effect():
     d = np.full(30, 0.2)
     assert resampled_power(d, 20, test="t").power.estimate == 1.0
-    assert resampled_power(d, 20, shift=0.0, test="t").power.estimate == 0.0
+    assert resampled_power(d, 20, shift=0.0, test="t", effect_model="shift").power.estimate == 0.0
     assert resampled_power(d, 20).power.estimate == 1.0
+    with pytest.raises(ValueError, match="cannot tilt"):
+        resampled_power(d, 20, shift=0.0)  # one distinct value: auto tilts, and there is nothing to reweight
 
 
 def test_resampled_mde_matches_the_normal_formula_for_smooth_data():
@@ -111,6 +167,7 @@ def test_resampled_mde_hits_its_target_power_and_respects_direction():
     assert just_below < check
     down = resampled_mde(d, 150, alternative="less", seed=8)
     assert down.mde < 0
+    assert resampled_mde(-d, 150, seed=8).mde < 0  # two-sided follows the pilot's sign
 
 
 @pytest.mark.parametrize("kwargs", [
@@ -146,6 +203,21 @@ def test_seed_makes_results_reproducible():
     d = _pilot()
     assert resampled_power(d, 80, seed=3) == resampled_power(d, 80, seed=3)
     assert resampled_mde(d, 80, seed=3) == resampled_mde(d, 80, seed=3)
+
+
+def test_power_curve_matches_single_calls_and_is_monotone():
+    d = _pilot()
+    shifts = [0.0, 0.02, 0.05, 0.1, 0.2]
+    curve = resampled_power_curve(d, 120, shifts, seed=9)
+    assert [c.effect for c in curve] == shifts
+    singles = [resampled_power(d, 120, shift=x, seed=9).power.estimate for x in shifts]
+    assert [c.power.estimate for c in curve] == singles
+    powers = [c.power.estimate for c in curve]
+    assert powers == sorted(powers)
+    with pytest.raises(ValueError):
+        resampled_power_curve(d, 120, [])
+    with pytest.raises(ValueError):
+        resampled_power_curve(d, 120, [0.1, float("inf")])
 
 
 # ---------------------------------------------------------------- power_analysis / format_power
@@ -188,6 +260,15 @@ def test_power_analysis_skips_resampling_when_runs_are_identical():
     res = power_analysis(run, _FakeRun("b", [0.0, 1.0] * 20), [30], resample_trials=50)
     assert res.metrics[0].rows[0].resampled_mde is None
     assert "n/a" in format_power(res)
+
+
+def test_power_analysis_shows_na_when_tilting_cannot_reach_an_effect():
+    a = [1.0] * 40
+    b = [1.0] * 38 + [0.0] * 2  # B only ever loses
+    res = power_analysis(_FakeRun("a", a), _FakeRun("b", b), [3, 30], resample_trials=200)
+    small, large = res.metrics[0].rows
+    assert small.resampled_mde is None  # 3 samples can never give p < 0.05
+    assert large.resampled_mde is not None and large.resampled_mde > 0
 
 
 def test_power_row_stays_backward_compatible():

@@ -10,7 +10,7 @@ from .forecast import diebold_mariano
 from .paired import SignificanceResult, holm_adjust, paired_bootstrap_ci, paired_differences, paired_permutation_test
 from .power import PowerRow, ci_halfwidth, mde_table, minimum_detectable_effect, required_sample_size
 from .proportion import is_binary, wilson_ci
-from .resampled import ResampledMDE, ResampledPower, resampled_mde, resampled_power
+from .resampled import ResampledMDE, ResampledPower, resampled_mde, resampled_power, resampled_power_curve
 from .summary import metric_intervals
 from .twosample import two_sample_permutation_test
 
@@ -36,6 +36,7 @@ __all__ = [
     "resample_indices",
     "resampled_mde",
     "resampled_power",
+    "resampled_power_curve",
     "two_sample_permutation_test",
     "wilson_ci",
 ]

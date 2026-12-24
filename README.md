@@ -424,6 +424,7 @@ The lexical check catches three quarters of hallucinated sentences but raises ab
 | `paired_bootstrap_ci(a, b)` | CI for the mean difference, resampling pairs together |
 | `holm_adjust(p_values)` | family-wise correction when several metrics are tested on the same two runs |
 | `minimum_detectable_effect`, `required_sample_size`, `mde_table` | normal-approximation power analysis for paired comparisons |
+| `resampled_power`, `resampled_power_curve`, `resampled_mde` | the same questions answered without the normal formula: draw many datasets of size n from a pilot's paired differences, run the sign-flip test on each, count rejections. `shift=0.0` gives the false positive rate on data shaped like yours. `llmeval power A B --resample 1000` adds this column |
 | `diebold_mariano(loss_a, loss_b, horizon)` | equal-accuracy test for two forecasts with autocorrelated errors, with the Harvey-Leybourne-Newbold correction (used by the grid forecasting project) |
 
 ```python

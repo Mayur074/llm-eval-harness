@@ -15,6 +15,7 @@ of at least one false positive.
 
 from __future__ import annotations
 
+import logging
 from statistics import mean, stdev
 
 from pydantic import BaseModel, Field
@@ -33,6 +34,8 @@ from .stats import (
 TIE_TOLERANCE = 1e-9
 # Below this many paired samples the bootstrap CI undercovers noticeably (see the calibration check).
 SMALL_SAMPLE = 30
+
+log = logging.getLogger(__name__)
 
 
 class MetricDelta(BaseModel):
@@ -228,12 +231,23 @@ def power_analysis(a: RunRecord, b: RunRecord | None, sizes: list[int], *, alpha
             values = [by_id_b[sid].scores[name] - v for sid, v in zip(ids, values, strict=True)]
         rows = mde_table(values, sizes, alpha=alpha, power=power)
         if resample_trials and any(values):
-            rows = [r.model_copy(update={"resampled_mde": abs(resampled_mde(
-                        values, r.n, power=power, alpha=alpha, n_trials=resample_trials, seed=seed).mde)})
+            rows = [r.model_copy(update={"resampled_mde": _resampled_mde_or_none(
+                        values, r.n, power=power, alpha=alpha, n_trials=resample_trials, seed=seed)})
                     for r in rows]
         out.append(MetricPower(metric=name, sd=stdev(values), rows=rows))
     return PowerAnalysis(run_a=a.manifest.run_id, run_b=b.manifest.run_id if b else None, n_pilot=len(ids),
                          alpha=alpha, power=power, resample_trials=resample_trials, metrics=out)
+
+
+def _resampled_mde_or_none(values: list[float], n: int, *, power: float, alpha: float, n_trials: int,
+                           seed: int) -> float | None:
+    # Tilting (used for discrete metrics) cannot reach every effect: a pilot where B never
+    # loses, or an n too small for any effect, has no resampled MDE. Show n/a, not a crash.
+    try:
+        return abs(resampled_mde(values, n, power=power, alpha=alpha, n_trials=n_trials, seed=seed).mde)
+    except ValueError as e:
+        log.info("no resampled MDE at n=%d: %s", n, e)
+        return None
 
 
 def format_power(p: PowerAnalysis) -> str:
