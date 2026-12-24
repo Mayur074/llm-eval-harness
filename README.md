@@ -424,7 +424,7 @@ The lexical check catches three quarters of hallucinated sentences but raises ab
 | `paired_bootstrap_ci(a, b)` | CI for the mean difference, resampling pairs together |
 | `holm_adjust(p_values)` | family-wise correction when several metrics are tested on the same two runs |
 | `minimum_detectable_effect`, `required_sample_size`, `mde_table` | normal-approximation power analysis for paired comparisons |
-| `resampled_power`, `resampled_power_curve`, `resampled_mde` | the same questions answered without the normal formula: draw many datasets of size n from a pilot's paired differences, run the sign-flip test on each, count rejections. `shift=0.0` gives the false positive rate on data shaped like yours. `llmeval power A B --resample 1000` adds this column |
+| `resampled_power`, `resampled_power_curve`, `resampled_mde` | the same questions answered without the normal formula: draw many datasets of size n from a pilot's paired differences, run the sign-flip test on each, count rejections. `shift=0.0` gives the false positive rate on data shaped like yours. Discrete differences (at most 20 distinct values) are moved to a new mean by exponential tilting, which keeps ties as ties; continuous ones by shifting. `llmeval power A B --resample 1000` adds this column |
 | `diebold_mariano(loss_a, loss_b, horizon)` | equal-accuracy test for two forecasts with autocorrelated errors, with the Harvey-Leybourne-Newbold correction (used by the grid forecasting project) |
 
 ```python
@@ -455,6 +455,21 @@ Why these choices:
 | power at the reported MDE, target 0.80 (n = 30, 100, 500) | 0.659, 0.735, 0.780 |
 
 The last row matters in practice: the MDE from the normal formula is optimistic for discrete scores, so treat it as a lower bound.
+
+### How many samples does an eval need? (AlpacaEval 2.0, real judge scores)
+
+`python scripts/sample_size_power.py --download` uses the published per-instruction scores of a GPT-4 Turbo judge on 805 AlpacaEval 2.0 instructions for 18 models (153 pairs, no model calls), resamples each pair's real paired differences and runs the sign-flip test. Full write-up: [experiments/sample_size_power](experiments/sample_size_power/README.md).
+
+| n prompts | smallest gap detectable with 80% power, judge probability | same, hard A/B verdict |
+|---|---|---|
+| 50 | 15.5 points | 21.2 points |
+| 100 | 11.0 | 14.0 |
+| 200 | 7.8 | 9.6 |
+| 805 | 3.9 | 4.7 |
+
+Medians over the 153 pairs, resampled MDE in win-rate points. Other findings: the hard verdict needs 1.48 times as many prompts as the judge's probability for the same power; pairing cuts variance 1.79-fold against comparing two win rates; for the judge's probability the normal formula is accurate within 6% at n ≥ 100, while for hard verdicts at n = 50 it overstates power by 6 points on average. None of the 9 pairs less than 2 points apart was significant on all 805 prompts.
+
+That last check is why `resampled_power` tilts discrete differences instead of shifting them: shifting turns ties into small non-zero differences, and on the hard verdicts it reported a false positive rate of 0.052 at n = 50 where the test really runs at 0.023.
 
 ## Regression gates
 

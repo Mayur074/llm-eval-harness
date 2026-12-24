@@ -45,6 +45,7 @@ from llmeval.stats import (
     paired_permutation_test,
     required_sample_size,
     resampled_mde,
+    resampled_power,
     resampled_power_curve,
 )
 from llmeval.stats.distributions import normal_cdf, normal_ppf
@@ -186,28 +187,105 @@ def ci_widths(soft: dict[str, np.ndarray], hard: dict[str, np.ndarray], models: 
 
 
 def analyse_pair(a: np.ndarray, b: np.ndarray, *, trials: int, mde_trials: int, permutations: int,
-                 seed: int) -> dict:
+                 mde_permutations: int, seed: int) -> dict:
+    """One pair of models on one scoring. Effect model "auto": shift for the judge's
+    probabilities (continuous), tilt for its hard verdicts (5 levels). For hard verdicts the
+    shift versions are recorded too, to show what shifting does to discrete data."""
     d = b - a
     delta, sd = float(d.mean()), float(d.std(ddof=1))
+    discrete = np.unique(d).size <= 20
     full = paired_permutation_test(a, b, n_resamples=20_000, seed=seed)
     centred = d - delta
     skew = float(np.mean(centred**3) / np.std(centred) ** 3) if sd else 0.0
     row = {"delta": delta, "sd_diff": sd, "skewness": skew, "corr": float(np.corrcoef(a, b)[0, 1]),
+           "share_zero_diff": float(np.mean(d == 0)),
            "unpaired_over_paired_variance": float((a.var(ddof=1) + b.var(ddof=1)) / d.var(ddof=1)) if sd else None,
            "p_full": full.p_value,
            "n80_formula": required_sample_size(delta, sd) if delta != 0 and sd > 0 else None, "by_n": []}
     for n in SIZES:
         curve = resampled_power_curve(d, n, [delta, 0.0], n_trials=trials, n_permutations=permutations,
                                       seed=seed + n)
-        mde = resampled_mde(d, n, n_trials=mde_trials, n_permutations=permutations, seed=seed + n + 1)
-        row["by_n"].append({
-            "n": n, "power_resampled": curve[0].power.estimate,
-            "power_ci": [curve[0].power.low, curve[0].power.high],
-            "power_formula": formula_power(delta, sd, n),
-            "false_positive_rate": curve[1].power.estimate,
-            "fpr_ci": [curve[1].power.low, curve[1].power.high],
-            "mde_resampled": abs(mde.mde), "mde_formula": minimum_detectable_effect(sd, n)})
+        cell = {"n": n, "effect_model": curve[0].effect_model, "power_resampled": curve[0].power.estimate,
+                "power_ci": [curve[0].power.low, curve[0].power.high],
+                "power_formula": formula_power(delta, sd, n),
+                "false_positive_rate": curve[1].power.estimate,
+                "fpr_ci": [curve[1].power.low, curve[1].power.high],
+                "mde_resampled": _mde(d, n, "auto", mde_trials, mde_permutations, seed + n + 1),
+                "mde_formula": minimum_detectable_effect(sd, n)}
+        if discrete:
+            shifted = resampled_power(d, n, shift=0.0, effect_model="shift", n_trials=trials,
+                                      n_permutations=permutations, seed=seed + n)
+            cell["false_positive_rate_shift"] = shifted.power.estimate
+            cell["mde_resampled_shift"] = _mde(d, n, "shift", mde_trials, mde_permutations, seed + n + 1)
+        row["by_n"].append(cell)
     return row
+
+
+def _mde(d: np.ndarray, n: int, model: str, trials: int, permutations: int, seed: int) -> float | None:
+    try:
+        return abs(resampled_mde(d, n, effect_model=model, n_trials=trials, n_permutations=permutations,
+                                 tol=1e-3, seed=seed).mde)
+    except ValueError as e:  # tilting cannot reach the target power at this n
+        log.info("no MDE at n=%d (%s): %s", n, model, e)
+        return None
+
+
+def cross_pair_validation(scores: dict[str, np.ndarray], *, sizes: list[int], trials: int, permutations: int,
+                          seed: int) -> dict:
+    """Predict power for one real comparison from a different real pilot, and check it.
+
+    For a baseline A and two better models B and C: treat (A, C) as the pilot and predict
+    power at n for the gap of (A, B), by shifting, by tilting, and by the normal formula
+    with the pilot's sd. The truth is the resampled power of (A, B)'s own differences at
+    their own mean, which needs no effect model. Targets with a smaller gap than the
+    pilot ("down") and a larger one ("up") are reported separately. Only targets with true
+    power between 0.1 and 0.9 are kept, where the error matters.
+    """
+    models = sorted(scores, key=lambda m: scores[m].mean())
+    methods = ("shift", "tilt", "formula")
+    errors = {str(n): {way: {m: [] for m in methods} for way in ("down", "up")} for n in sizes}
+    unreachable = {str(n): 0 for n in sizes}
+    for k, n in enumerate(sizes):
+        truth: dict[tuple[str, str], float] = {}
+        for i, a in enumerate(models):
+            for b in models[i + 1:]:
+                d = scores[b] - scores[a]
+                truth[(a, b)] = resampled_power(d, n, effect_model="shift", n_trials=trials,
+                                                n_permutations=permutations, seed=seed + k).power.estimate
+        for i, a in enumerate(models):
+            for c in models[i + 1:]:
+                pilot = scores[c] - scores[a]
+                targets = [b for b in models[i + 1:] if b != c and (scores[b] - scores[a]).mean() > 0
+                           and 0.1 <= truth[(a, b)] <= 0.9]
+                if not targets:
+                    continue
+                effects = [float((scores[b] - scores[a]).mean()) for b in targets]
+                sd = float(pilot.std(ddof=1))
+                shifted = resampled_power_curve(pilot, n, effects, effect_model="shift", n_trials=trials,
+                                                n_permutations=permutations, seed=seed + k)
+                reachable = [x < float(pilot.max()) for x in effects]
+                unreachable[str(n)] += reachable.count(False)
+                tilt_effects = [x for x, ok in zip(effects, reachable, strict=True) if ok]
+                tilted = iter(resampled_power_curve(pilot, n, tilt_effects, effect_model="tilt", n_trials=trials,
+                                                    n_permutations=permutations, seed=seed + k)
+                              if tilt_effects else [])
+                for j, (b, x) in enumerate(zip(targets, effects, strict=True)):
+                    t = truth[(a, b)]
+                    way = errors[str(n)]["down" if x < pilot.mean() else "up"]
+                    way["shift"].append(shifted[j].power.estimate - t)
+                    way["formula"].append(formula_power(x, sd, n) - t)
+                    if reachable[j]:
+                        way["tilt"].append(next(tilted).power.estimate - t)
+    out: dict = {}
+    for n, ways in errors.items():
+        out[n] = {"tilt_unreachable": unreachable[n]}
+        for way, by_method in ways.items():
+            out[n][way] = {"targets": len(by_method["formula"])}
+            for method, e in by_method.items():
+                arr = np.asarray(e)
+                out[n][way][method] = {"mean_error": float(arr.mean()), "mean_abs_error": float(np.abs(arr).mean()),
+                                       "p90_abs_error": float(np.quantile(np.abs(arr), 0.9)), "count": int(arr.size)}
+    return out
 
 
 def summarise_pairs(pairs: list[dict], scoring: str) -> dict:
@@ -217,8 +295,8 @@ def summarise_pairs(pairs: list[dict], scoring: str) -> dict:
         cells = [r["by_n"][i] for r in rows]
         diff = np.array([c["power_formula"] - c["power_resampled"] for c in cells])
         fpr = np.array([c["false_positive_rate"] for c in cells])
-        ratio = np.array([c["mde_resampled"] / c["mde_formula"] for c in cells])
-        mde = np.array([c["mde_resampled"] for c in cells])
+        ratio = np.array([c["mde_resampled"] / c["mde_formula"] for c in cells if c["mde_resampled"] is not None])
+        mde = np.array([c["mde_resampled"] for c in cells if c["mde_resampled"] is not None])
         by_n[str(n)] = {
             "fpr_mean": float(fpr.mean()), "fpr_max": float(fpr.max()),
             "fpr_pairs_ci_above_005": int(sum(c["fpr_ci"][0] > 0.05 for c in cells)),
@@ -230,7 +308,14 @@ def summarise_pairs(pairs: list[dict], scoring: str) -> dict:
             "mde_resampled_median": float(np.median(mde)), "mde_resampled_min": float(mde.min()),
             "mde_resampled_max": float(mde.max()),
             "pairs_powered_80": int(sum(c["power_resampled"] >= 0.8 for c in cells)),
+            "pairs_without_mde": int(sum(c["mde_resampled"] is None for c in cells)),
         }
+        if "false_positive_rate_shift" in cells[0]:
+            shift_fpr = np.array([c["false_positive_rate_shift"] for c in cells])
+            shift_mde = np.array([c["mde_resampled_shift"] / c["mde_formula"] for c in cells
+                                  if c["mde_resampled_shift"] is not None])
+            by_n[str(n)].update({"fpr_shift_mean": float(shift_fpr.mean()),
+                                 "mde_shift_ratio_median": float(np.median(shift_mde))})
     gaps = []
     for lo, hi in GAP_BINS:
         sel = [r for r in rows if lo <= 100 * abs(r["delta"]) < hi]
@@ -276,6 +361,9 @@ def main() -> None:
     ap.add_argument("--trials", type=int, default=2000, help="resampled datasets per power estimate")
     ap.add_argument("--mde-trials", type=int, default=1000)
     ap.add_argument("--permutations", type=int, default=2000, help="sign flips per test")
+    ap.add_argument("--mde-permutations", type=int, default=1000)
+    ap.add_argument("--validation-trials", type=int, default=1000)
+    ap.add_argument("--skip-validation", action="store_true")
     ap.add_argument("--ci-subsets", type=int, default=200)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
@@ -296,10 +384,18 @@ def main() -> None:
         entry = {"a": low, "b": high}
         for name, scores in (("soft", soft), ("hard", hard)):
             entry[name] = analyse_pair(scores[low], scores[high], trials=args.trials, mde_trials=args.mde_trials,
-                                       permutations=args.permutations, seed=args.seed + 1000 * k)
+                                       permutations=args.permutations, mde_permutations=args.mde_permutations,
+                                       seed=args.seed + 1000 * k)
         pairs.append(entry)
         if k % 25 == 0:
             log.info("pair %d: %s vs %s", k, low, high)
+
+    validation = None
+    if not args.skip_validation:
+        validation = {name: cross_pair_validation(scores, sizes=[100, 200], trials=args.validation_trials,
+                                                  permutations=args.mde_permutations, seed=args.seed)
+                      for name, scores in (("soft", soft), ("hard", hard))}
+        log.info("cross-pair validation done")
 
     result = {
         "dataset": {"name": "AlpacaEval 2.0 annotations", "commit": COMMIT, "annotator": ANNOTATOR,
@@ -307,11 +403,15 @@ def main() -> None:
                     "models": len(soft), "sha256": FILES},
         "settings": {"sizes": SIZES, "ci_sizes": CI_SIZES, "alpha": 0.05, "target_power": 0.8,
                      "trials": args.trials, "mde_trials": args.mde_trials, "permutations": args.permutations,
-                     "ci_subsets": args.ci_subsets, "seed": args.seed, "resampling": "with replacement"},
+                     "mde_permutations": args.mde_permutations, "mde_tol": 1e-3,
+                     "validation_trials": args.validation_trials, "ci_subsets": args.ci_subsets, "seed": args.seed,
+                     "resampling": "with replacement",
+                     "effect_model": "auto: shift for soft scores, tilt for hard verdicts"},
         "models": models,
         "ci_widths": widths,
         "summary": {"soft": summarise_pairs(pairs, "soft"), "hard": summarise_pairs(pairs, "hard"),
                     "soft_vs_hard_sample_ratio": [soft_vs_hard(pairs, g) for g in (1.0, 2.0, 5.0)]},
+        "cross_pair_validation": validation,
         "pairs": pairs,
         "runtime_s": round(time.perf_counter() - start, 1),
         "platform": {"python": platform.python_version(), "machine": platform.machine(),
