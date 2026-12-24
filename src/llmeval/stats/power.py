@@ -35,6 +35,7 @@ class PowerRow(BaseModel):
     n: int
     mde: float  # smallest true mean difference detected with the requested power
     ci_halfwidth: float  # half-width of the CI on the mean difference at this n
+    resampled_mde: float | None = None  # same, by resampling pilot differences (stats.resampled), if requested
 
 
 def _z_alpha(alpha: float, alternative: Alternative) -> float:

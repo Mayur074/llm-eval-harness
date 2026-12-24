@@ -3,7 +3,7 @@
     llmeval run CONFIG [--set key=value ...] [--output-dir DIR] [--dry-run]
     llmeval compare RUN_A RUN_B [--confidence C] [--n-resamples N] [--seed S] [--json]
     llmeval gate BASELINE CANDIDATE --policy POLICY [--json] [--summary-file FILE]
-    llmeval power RUN_A [RUN_B] [--sizes 50 200 1000] [--alpha A] [--power P] [--json]
+    llmeval power RUN_A [RUN_B] [--sizes 50 200 1000] [--alpha A] [--power P] [--resample TRIALS] [--json]
     llmeval report RUN [--baseline RUN] [--slice-by KEY ...] [--worst K] [-o FILE] [--json]
     llmeval runs [DIR] [--model M] [--name N] [--limit K] [--rebuild] [--json]
     llmeval metrics
@@ -97,6 +97,9 @@ def _build_parser() -> argparse.ArgumentParser:
     pw.add_argument("--sizes", type=_positive_int, nargs="+", default=[50, 200, 1000], metavar="N")
     pw.add_argument("--alpha", type=_unit_interval, default=0.05)
     pw.add_argument("--power", type=_unit_interval, default=0.8)
+    pw.add_argument("--resample", type=_positive_int, default=0, metavar="TRIALS",
+                    help="also estimate the MDE by resampling the pilot differences (two runs only)")
+    pw.add_argument("--seed", type=int, default=0)
     pw.add_argument("--json", action="store_true")
 
     rp = sub.add_parser("report", help="write a static HTML report for a run")
@@ -201,7 +204,8 @@ def _cmd_gate(args: argparse.Namespace) -> int:
 def _cmd_power(args: argparse.Namespace) -> int:
     run_b = load_run(args.run_b) if args.run_b else None
     try:
-        analysis = power_analysis(load_run(args.run_a), run_b, args.sizes, alpha=args.alpha, power=args.power)
+        analysis = power_analysis(load_run(args.run_a), run_b, args.sizes, alpha=args.alpha, power=args.power,
+                                  resample_trials=args.resample, seed=args.seed)
     except ValueError as e:
         print(f"error: {e}", file=sys.stderr)
         return EXIT_USAGE

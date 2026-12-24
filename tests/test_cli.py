@@ -62,6 +62,10 @@ def test_power_command(tmp_path, capsys):
     assert main(["power", str(a), str(b), "--sizes", "50", "500"]) == EXIT_OK
     out = capsys.readouterr().out
     assert "MDE / CI half-width" in out and "exact_match" in out
+    assert main(["power", str(a), str(b), "--sizes", "50", "--resample", "200"]) == EXIT_OK
+    assert "MDE (resampled)" in capsys.readouterr().out
+    assert main(["power", str(a), "--resample", "200"]) == EXIT_USAGE
+    capsys.readouterr()
     assert main(["power", str(a), "--json"]) == EXIT_OK
     data = json.loads(capsys.readouterr().out)
     assert data["run_b"] is None and [r["n"] for r in data["metrics"][0]["rows"]] == [50, 200, 1000]

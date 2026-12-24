@@ -20,7 +20,15 @@ from statistics import mean, stdev
 from pydantic import BaseModel, Field
 
 from .experiment import RunRecord
-from .stats import Interval, PowerRow, holm_adjust, mde_table, paired_bootstrap_ci, paired_permutation_test
+from .stats import (
+    Interval,
+    PowerRow,
+    holm_adjust,
+    mde_table,
+    paired_bootstrap_ci,
+    paired_permutation_test,
+    resampled_mde,
+)
 
 TIE_TOLERANCE = 1e-9
 # Below this many paired samples the bootstrap CI undercovers noticeably (see the calibration check).
@@ -185,14 +193,24 @@ class PowerAnalysis(BaseModel):
     n_pilot: int
     alpha: float
     power: float
+    resample_trials: int = 0  # > 0: rows also carry a resampled MDE
     metrics: list[MetricPower]
 
 
 def power_analysis(a: RunRecord, b: RunRecord | None, sizes: list[int], *, alpha: float = 0.05,
-                   power: float = 0.8) -> PowerAnalysis:
-    """Minimum detectable effect and CI half-width per metric for each dataset size in `sizes`."""
+                   power: float = 0.8, resample_trials: int = 0, seed: int = 0) -> PowerAnalysis:
+    """Minimum detectable effect and CI half-width per metric for each dataset size in `sizes`.
+
+    With two runs and `resample_trials > 0`, each row also gets the MDE found by resampling
+    the pilot's paired differences and running the sign-flip test (`stats.resampled_mde`),
+    which does not assume the mean difference is normal.
+    """
     if not sizes or any(n < 2 for n in sizes):
         raise ValueError("sizes must be a non-empty list of integers >= 2")
+    if resample_trials < 0:
+        raise ValueError("resample_trials must be >= 0")
+    if resample_trials and b is None:
+        raise ValueError("resampled power needs two runs")
     by_id_a = {s.sample_id: s for s in a.result.samples}
     if b is None:
         ids = list(by_id_a)
@@ -209,21 +227,42 @@ def power_analysis(a: RunRecord, b: RunRecord | None, sizes: list[int], *, alpha
         if b is not None:
             values = [by_id_b[sid].scores[name] - v for sid, v in zip(ids, values, strict=True)]
         rows = mde_table(values, sizes, alpha=alpha, power=power)
+        if resample_trials and any(values):
+            rows = [r.model_copy(update={"resampled_mde": abs(resampled_mde(
+                        values, r.n, power=power, alpha=alpha, n_trials=resample_trials, seed=seed).mde)})
+                    for r in rows]
         out.append(MetricPower(metric=name, sd=stdev(values), rows=rows))
     return PowerAnalysis(run_a=a.manifest.run_id, run_b=b.manifest.run_id if b else None, n_pilot=len(ids),
-                         alpha=alpha, power=power, metrics=out)
+                         alpha=alpha, power=power, resample_trials=resample_trials, metrics=out)
 
 
 def format_power(p: PowerAnalysis) -> str:
     paired = p.run_b is not None
+    resampled = paired and p.resample_trials > 0
     lines = [f"pilot: {p.run_a}" + (f" vs {p.run_b}" if paired else "") + f", {p.n_pilot} samples",
              f"alpha {p.alpha}, power {p.power}, normal approximation"
-             + ("; sd is of per-sample differences (B - A)" if paired else ""), ""]
+             + ("; sd is of per-sample differences (B - A)" if paired else "")]
+    if resampled:
+        lines.append(f"resampled MDE: sign-flip test on {p.resample_trials} datasets drawn from the pilot differences")
+    lines.append("")
     sizes = [r.n for r in p.metrics[0].rows] if p.metrics else []
-    label = "MDE / CI half-width at n =" if paired else "CI half-width at n ="
+    if resampled:
+        label = "MDE (normal) / MDE (resampled) / CI half-width at n ="
+    else:
+        label = "MDE / CI half-width at n =" if paired else "CI half-width at n ="
+    width = 24 if resampled else 16
     header = f"{'metric':<24}{'sd':>8}  {label}"
-    lines += [header, f"{'':<34}" + "".join(f"{n:>16}" for n in sizes)]
+    lines += [header, f"{'':<34}" + "".join(f"{n:>{width}}" for n in sizes)]
     for m in p.metrics:
-        cells = (f"{r.mde:.3f} / {r.ci_halfwidth:.3f}" if paired else f"{r.ci_halfwidth:.3f}" for r in m.rows)
-        lines.append(f"{m.metric:<24}{m.sd:>8.3f}  " + "".join(f"{c:>16}" for c in cells))
+        cells = (_power_cell(r, paired, resampled) for r in m.rows)
+        lines.append(f"{m.metric:<24}{m.sd:>8.3f}  " + "".join(f"{c:>{width}}" for c in cells))
     return "\n".join(lines)
+
+
+def _power_cell(r: PowerRow, paired: bool, resampled: bool) -> str:
+    if not paired:
+        return f"{r.ci_halfwidth:.3f}"
+    if not resampled:
+        return f"{r.mde:.3f} / {r.ci_halfwidth:.3f}"
+    rs = "n/a" if r.resampled_mde is None else f"{r.resampled_mde:.3f}"
+    return f"{r.mde:.3f} / {rs} / {r.ci_halfwidth:.3f}"
