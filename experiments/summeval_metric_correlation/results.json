@@ -1,0 +1,3381 @@
+{
+  "dataset": {
+    "name": "SummEval (via G-Eval repository)",
+    "url": "https://raw.githubusercontent.com/nlpyang/geval/6f84404ce4503d2ba0cde0293c5d402ecf2976a8/",
+    "commit": "6f84404ce4503d2ba0cde0293c5d402ecf2976a8",
+    "sha256": {
+      "data/summeval.json": "b109068754e58722f7e50f1bef70cf121eb34c9015fc3486f51bc5b8e3e3ec81",
+      "results/gpt4_coh_detailed.json": "bec62a6a8408b7f0c7a55a665d8c9a44b97eecf671bf0b4319284b192d218508",
+      "results/gpt4_con_detailed.json": "e09609ab249fc6aa2e4f11b7c16d7531b7036b163c8251e54a04ce4c3efa76ed",
+      "results/gpt4_flu_detailed.json": "4f08454a9ac1c3c58f6e4d067a00ed37d83d4de2206b010d8a1ba6ef18ceae7d",
+      "results/gpt4_rel_detailed.json": "c222933ff5ba552bb9ec3d2b495022a89b8019cf246710988a4e49804d47585a"
+    },
+    "n_systems": 16,
+    "n_documents": 100,
+    "systems": [
+      "M0",
+      "M1",
+      "M10",
+      "M11",
+      "M12",
+      "M13",
+      "M14",
+      "M15",
+      "M17",
+      "M2",
+      "M20",
+      "M22",
+      "M23",
+      "M5",
+      "M8",
+      "M9"
+    ]
+  },
+  "metric_means": {
+    "rouge_1": 0.41658220622734377,
+    "rouge_2": 0.19511040802732466,
+    "rouge_l": 0.2825186073345526,
+    "bleu": 0.09135261931512222,
+    "f1": 0.39885302049590476,
+    "embedding_hashing": 0.481190910198245,
+    "faithfulness_lexical": 0.890702380952381,
+    "length_words": 63.679375,
+    "source_bigram_overlap": 0.9005370984363762
+  },
+  "summary_kendall_with_length": {
+    "rouge_1": -0.03713470099680167,
+    "rouge_2": -0.054789720847429405,
+    "rouge_l": -0.13304581548935762,
+    "bleu": -0.1763094132727743,
+    "f1": -0.025820549377694214,
+    "embedding_hashing": 0.15019371780709675,
+    "faithfulness_lexical": 0.12371182688452907
+  },
+  "summary_kendall_with_source_bigram_overlap": {
+    "rouge_1": -0.000605700351599327,
+    "rouge_2": 0.006688487408296827,
+    "rouge_l": -0.045878455312741116,
+    "bleu": -0.12111101691470867,
+    "f1": -0.0024927665148363463,
+    "embedding_hashing": 0.07673742643332228,
+    "faithfulness_lexical": 0.45000733975566753
+  },
+  "dimensions": {
+    "coherence": {
+      "judge_parsing": {
+        "samples": 32000,
+        "unparseable": 0,
+        "human_score_mismatches": 0
+      },
+      "correlations": {
+        "rouge_1": {
+          "summary_kendall": {
+            "estimate": 0.08579371953127185,
+            "ci": [
+              -0.006110867327557904,
+              0.1729796898561572
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.11406965532507002,
+            "ci": [
+              -0.010705479042283203,
+              0.21544228709220806
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.08579371953127185,
+            "ci": [
+              0.04023780559918279,
+              0.13088969427809277
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.23333333333333334,
+            "ci": [
+              -0.30842820730671194,
+              0.6460176991150443
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.17788867985875648,
+            "ci": [
+              -0.27740564391700206,
+              0.7711922537367297
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "rouge_2": {
+          "summary_kendall": {
+            "estimate": 0.07116725604406654,
+            "ci": [
+              -0.016178524270398602,
+              0.15374568390405646
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.09346256362215957,
+            "ci": [
+              -0.022829793589765175,
+              0.1911989970636776
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.07116725604406654,
+            "ci": [
+              0.02729565651630108,
+              0.11630377767273122
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.23333333333333334,
+            "ci": [
+              -0.24353471118176975,
+              0.7217391304347827
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.23287259894754864,
+            "ci": [
+              -0.23826701835015024,
+              0.8117717024163654
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "rouge_l": {
+          "summary_kendall": {
+            "estimate": 0.10537414103746685,
+            "ci": [
+              0.01085000154931634,
+              0.19539746258477908
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.13391074173214287,
+            "ci": [
+              0.013750051579157409,
+              0.23523478801827766
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.10537414103746685,
+            "ci": [
+              0.06308828276065716,
+              0.14853355313482774
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.2,
+            "ci": [
+              -0.28977752046977084,
+              0.6251157407407406
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.33235272509026026,
+            "ci": [
+              -0.2174954184794133,
+              0.8014214368402706
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "bleu": {
+          "summary_kendall": {
+            "estimate": 0.03059649954594396,
+            "ci": [
+              -0.08587640563754886,
+              0.15542974215158203
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.04077526851917359,
+            "ci": [
+              -0.10463550335817384,
+              0.1923427906966892
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.03059649954594396,
+            "ci": [
+              -0.012924642499959343,
+              0.07732588494212826
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.08333333333333333,
+            "ci": [
+              -0.43641945773524715,
+              0.522228691197019
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.3008696716512007,
+            "ci": [
+              -0.4084966004230336,
+              0.6458211479484582
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "f1": {
+          "summary_kendall": {
+            "estimate": 0.07940582940012889,
+            "ci": [
+              -0.015245130160570797,
+              0.16116619224796455
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.10564247337344877,
+            "ci": [
+              -0.01978126824542903,
+              0.2035431840619613
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.07940582940012889,
+            "ci": [
+              0.032954057590276635,
+              0.124355355237582
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.2,
+            "ci": [
+              -0.3274374427830333,
+              0.596578947368421
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.1580768997163536,
+            "ci": [
+              -0.28865068565459145,
+              0.7480198226672337
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "embedding_hashing": {
+          "summary_kendall": {
+            "estimate": 0.040703552078107774,
+            "ci": [
+              -0.05122628975357504,
+              0.12601371046520157
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.05793281114209629,
+            "ci": [
+              -0.05565881722328741,
+              0.15819164917306094
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.040703552078107774,
+            "ci": [
+              -0.0036763003060192026,
+              0.08615768468638385
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.2833333333333333,
+            "ci": [
+              -0.23653562653562638,
+              0.6428571428571429
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.07076553225221276,
+            "ci": [
+              -0.28563875095564406,
+              0.702286150907694
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "faithfulness_lexical": {
+          "summary_kendall": {
+            "estimate": 0.06824609647984228,
+            "ci": [
+              -0.0850697795765743,
+              0.22729624105379245
+            ],
+            "n_inputs_used": 97,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.07821279053598995,
+            "ci": [
+              -0.08626305812829616,
+              0.26775364220136305
+            ],
+            "n_inputs_used": 97,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.06824609647984228,
+            "ci": [
+              0.02057264968570035,
+              0.1145469202194008
+            ],
+            "n_inputs_used": 97,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.13333333333333333,
+            "ci": [
+              -0.2982456140350877,
+              0.596578947368421
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": -0.08943967881763622,
+            "ci": [
+              -0.4800302033133275,
+              0.5176466388896513
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "length_words": {
+          "summary_kendall": {
+            "estimate": -0.0033910068855475465,
+            "ci": [
+              -0.16509363724069734,
+              0.16413866479604053
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": -0.005368063136597324,
+            "ci": [
+              -0.2143643356659477,
+              0.22671911002842265
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": -0.0033910068855475465,
+            "ci": [
+              -0.04928040639282565,
+              0.04352288451000587
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.0,
+            "ci": [
+              -0.4314289432587194,
+              0.4336283185840708
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.039016924010746565,
+            "ci": [
+              -0.4888684612839795,
+              0.5203562204720149
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "source_bigram_overlap": {
+          "summary_kendall": {
+            "estimate": 0.16675722148562894,
+            "ci": [
+              -0.036743072577623895,
+              0.3919890908659307
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.20640566885766776,
+            "ci": [
+              -0.04109883467016201,
+              0.4808441703327484
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.16675722148562894,
+            "ci": [
+              0.12644662309451804,
+              0.20648910822912245
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.11666666666666667,
+            "ci": [
+              -0.33958735521235495,
+              0.6147467092142002
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.023345542020727392,
+            "ci": [
+              -0.41276592683176355,
+              0.6259310370537471
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "judge_mean20": {
+          "summary_kendall": {
+            "estimate": 0.4625783904825973,
+            "ci": [
+              0.3215860290564118,
+              0.5874571449339083
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.5710671085959689,
+            "ci": [
+              0.3714874690686527,
+              0.6954666671777956
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.4625783904825973,
+            "ci": [
+              0.43151163595328207,
+              0.4963809690198513
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.7333333333333333,
+            "ci": [
+              0.3692260442260444,
+              0.9816676138670131
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.8095215454516032,
+            "ci": [
+              0.4529814147346415,
+              0.9808583824389954
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "judge_single": {
+          "summary_kendall": {
+            "estimate": 0.4249331810700935,
+            "ci": [
+              0.2943079198988141,
+              0.540496703960633
+            ],
+            "n_inputs_used": 99,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.49127317536342957,
+            "ci": [
+              0.3289422963217014,
+              0.6120735613609957
+            ],
+            "n_inputs_used": 99,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.4249331810700935,
+            "ci": [
+              0.38592659816614555,
+              0.4657779504800806
+            ],
+            "n_inputs_used": 99,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.75,
+            "ci": [
+              0.38164772727272744,
+              0.9639720077220078
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.7994545449173799,
+            "ci": [
+              0.4310309945487046,
+              0.9727631107815427
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        }
+      },
+      "best_cheap_metric": "rouge_l",
+      "summary_level_tests": [
+        {
+          "a": "length_words",
+          "b": "rouge_1",
+          "level": "summary",
+          "kendall_a": -0.0033910068855475465,
+          "kendall_b": 0.08579371953127185,
+          "difference": 0.08918472641681939,
+          "ci": [
+            -0.1349733378112629,
+            0.2904699833505579
+          ],
+          "ci_inputs_only": [
+            0.018013880664320577,
+            0.15544158659311966
+          ],
+          "p": 0.0029985007496251873,
+          "p_holm": 0.020989505247376312
+        },
+        {
+          "a": "length_words",
+          "b": "rouge_2",
+          "level": "summary",
+          "kendall_a": -0.0033910068855475465,
+          "kendall_b": 0.07116725604406654,
+          "difference": 0.07455826292961408,
+          "ci": [
+            -0.14756317778357828,
+            0.27722136327672364
+          ],
+          "ci_inputs_only": [
+            0.006752603652322462,
+            0.14252011572935747
+          ],
+          "p": 0.013993003498250875,
+          "p_holm": 0.04247876061969015
+        },
+        {
+          "a": "length_words",
+          "b": "rouge_l",
+          "level": "summary",
+          "kendall_a": -0.0033910068855475465,
+          "kendall_b": 0.10537414103746685,
+          "difference": 0.1087651479230144,
+          "ci": [
+            -0.12971341963920235,
+            0.33328518652447237
+          ],
+          "ci_inputs_only": [
+            0.030672947803684732,
+            0.1859360552281442
+          ],
+          "p": 0.0009995002498750624,
+          "p_holm": 0.0079960019990005
+        },
+        {
+          "a": "length_words",
+          "b": "bleu",
+          "level": "summary",
+          "kendall_a": -0.0033910068855475465,
+          "kendall_b": 0.03059649954594396,
+          "difference": 0.0339875064314915,
+          "ci": [
+            -0.22361873298409823,
+            0.28822877084534665
+          ],
+          "ci_inputs_only": [
+            -0.04095629628431987,
+            0.1070347128943543
+          ],
+          "p": 0.2733633183408296,
+          "p_holm": 0.2733633183408296
+        },
+        {
+          "a": "length_words",
+          "b": "f1",
+          "level": "summary",
+          "kendall_a": -0.0033910068855475465,
+          "kendall_b": 0.07940582940012889,
+          "difference": 0.08279683628567643,
+          "ci": [
+            -0.13598116508350588,
+            0.2743176313959613
+          ],
+          "ci_inputs_only": [
+            0.012947892799288237,
+            0.14919300601832755
+          ],
+          "p": 0.004497751124437781,
+          "p_holm": 0.026986506746626684
+        },
+        {
+          "a": "length_words",
+          "b": "embedding_hashing",
+          "level": "summary",
+          "kendall_a": -0.0033910068855475465,
+          "kendall_b": 0.040703552078107774,
+          "difference": 0.04409455896365532,
+          "ci": [
+            -0.14860249102352066,
+            0.21263619135542558
+          ],
+          "ci_inputs_only": [
+            -0.0225011277419806,
+            0.10779215293466228
+          ],
+          "p": 0.10044977511244378,
+          "p_holm": 0.20089955022488756
+        },
+        {
+          "a": "length_words",
+          "b": "faithfulness_lexical",
+          "level": "summary",
+          "kendall_a": -0.0033910068855475465,
+          "kendall_b": 0.06824609647984228,
+          "difference": 0.07163710336538982,
+          "ci": [
+            -0.13174369770539013,
+            0.25734373419385476
+          ],
+          "ci_inputs_only": [
+            0.010646564827483952,
+            0.13151104740706204
+          ],
+          "p": 0.009495252373813094,
+          "p_holm": 0.04247876061969015
+        },
+        {
+          "a": "source_bigram_overlap",
+          "b": "faithfulness_lexical",
+          "level": "summary",
+          "kendall_a": 0.16675722148562894,
+          "kendall_b": 0.06824609647984228,
+          "difference": -0.09851112500578665,
+          "ci": [
+            -0.2506868306974452,
+            0.0525934238806037
+          ],
+          "ci_inputs_only": [
+            -0.14888565358810413,
+            -0.05218106207423591
+          ],
+          "p": 0.0004997501249375312,
+          "p_holm": 0.005997001499250375
+        },
+        {
+          "a": "source_bigram_overlap",
+          "b": "judge_mean20",
+          "level": "summary",
+          "kendall_a": 0.16675722148562894,
+          "kendall_b": 0.4625783904825973,
+          "difference": 0.29582116899696836,
+          "ci": [
+            0.08866004928892626,
+            0.5041717038271164
+          ],
+          "ci_inputs_only": [
+            0.24523305804426473,
+            0.3465662368894777
+          ],
+          "p": 0.0004997501249375312,
+          "p_holm": 0.005997001499250375
+        },
+        {
+          "a": "rouge_l",
+          "b": "judge_mean20",
+          "level": "summary",
+          "kendall_a": 0.10537414103746685,
+          "kendall_b": 0.4625783904825973,
+          "difference": 0.35720424944513046,
+          "ci": [
+            0.21616456181339305,
+            0.4987468760366887
+          ],
+          "ci_inputs_only": [
+            0.3058586962209052,
+            0.4117718449832306
+          ],
+          "p": 0.0004997501249375312,
+          "p_holm": 0.005997001499250375
+        },
+        {
+          "a": "judge_single",
+          "b": "judge_mean20",
+          "level": "summary",
+          "kendall_a": 0.4249331810700935,
+          "kendall_b": 0.4625783904825973,
+          "difference": 0.03764520941250382,
+          "ci": [
+            -0.0069755488537741875,
+            0.08781170453140918
+          ],
+          "ci_inputs_only": [
+            0.013686689369877145,
+            0.06202351110220396
+          ],
+          "p": 0.00849575212393803,
+          "p_holm": 0.04247876061969015
+        },
+        {
+          "a": "rouge_l",
+          "b": "judge_single",
+          "level": "summary",
+          "kendall_a": 0.10537414103746685,
+          "kendall_b": 0.4249331810700935,
+          "difference": 0.31955904003262664,
+          "ci": [
+            0.18375121178117476,
+            0.44862019677191994
+          ],
+          "ci_inputs_only": [
+            0.26332514981365746,
+            0.378392742550934
+          ],
+          "p": 0.0004997501249375312,
+          "p_holm": 0.005997001499250375
+        }
+      ],
+      "system_level_tests": [
+        {
+          "a": "rouge_l",
+          "b": "judge_mean20",
+          "level": "system",
+          "kendall_a": 0.2,
+          "kendall_b": 0.7333333333333333,
+          "difference": 0.5333333333333332,
+          "ci": [
+            0.07404040404040407,
+            1.0610719640179909
+          ],
+          "ci_inputs_only": [
+            0.31666666666666665,
+            0.7166666666666667
+          ],
+          "p": 0.0004997501249375312,
+          "p_holm": 0.0009995002498750624
+        },
+        {
+          "a": "length_words",
+          "b": "rouge_l",
+          "level": "system",
+          "kendall_a": 0.0,
+          "kendall_b": 0.2,
+          "difference": 0.2,
+          "ci": [
+            -0.6372939839246569,
+            1.0
+          ],
+          "ci_inputs_only": [
+            0.0,
+            0.44999999999999996
+          ],
+          "p": 0.12093953023488256,
+          "p_holm": 0.12093953023488256
+        }
+      ],
+      "reproduction": {
+        "rouge_1": {
+          "ours": [
+            0.11406965532507002,
+            0.08579371953127185
+          ],
+          "published": [
+            0.167,
+            0.126
+          ]
+        },
+        "rouge_2": {
+          "ours": [
+            0.09346256362215957,
+            0.07116725604406654
+          ],
+          "published": [
+            0.184,
+            0.139
+          ]
+        },
+        "rouge_l": {
+          "ours": [
+            0.13391074173214287,
+            0.10537414103746685
+          ],
+          "published": [
+            0.128,
+            0.099
+          ]
+        },
+        "judge_mean20": {
+          "ours": [
+            0.5710671085959689,
+            0.4625783904825973
+          ],
+          "published": [
+            0.582,
+            0.457
+          ]
+        }
+      },
+      "human_mean": 3.4125,
+      "docs_with_constant_human_score": 0
+    },
+    "consistency": {
+      "judge_parsing": {
+        "samples": 32000,
+        "unparseable": 159,
+        "human_score_mismatches": 0
+      },
+      "correlations": {
+        "rouge_1": {
+          "summary_kendall": {
+            "estimate": 0.1276854836609356,
+            "ci": [
+              -0.03654077606992009,
+              0.2867965852971704
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.150749961800518,
+            "ci": [
+              -0.03969260541679217,
+              0.32577285741321915
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.1276854836609356,
+            "ci": [
+              0.0794564026905192,
+              0.1740271101233521
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.13333333333333333,
+            "ci": [
+              -0.377461992486427,
+              0.5503482080030516
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.6125106530336565,
+            "ci": [
+              -0.2871978175097093,
+              0.909670994807402
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "rouge_2": {
+          "summary_kendall": {
+            "estimate": 0.14074947122920456,
+            "ci": [
+              -0.001204512048806188,
+              0.29805161646789047
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.16848914443138993,
+            "ci": [
+              0.009703727458496106,
+              0.3399625996249646
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.14074947122920456,
+            "ci": [
+              0.09001744254728918,
+              0.1838258174362703
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.06666666666666667,
+            "ci": [
+              -0.4553944207521994,
+              0.5600836275247015
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.6349609047090182,
+            "ci": [
+              -0.2770495192206317,
+              0.9192204663389907
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "rouge_l": {
+          "summary_kendall": {
+            "estimate": 0.10500584483087409,
+            "ci": [
+              -0.0524410282099108,
+              0.25463300982973486
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.12648233139222273,
+            "ci": [
+              -0.06690002231388854,
+              0.29079047025589155
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.10500584483087409,
+            "ci": [
+              0.05451120738492131,
+              0.15094305856156762
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": -0.13333333333333333,
+            "ci": [
+              -0.504424778761062,
+              0.4737692127186934
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.5328353906125214,
+            "ci": [
+              -0.30772426046362306,
+              0.8265366568092936
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "bleu": {
+          "summary_kendall": {
+            "estimate": 0.045660481842771716,
+            "ci": [
+              -0.09642827750392499,
+              0.16592240206685172
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.05475316949363679,
+            "ci": [
+              -0.1124640934949296,
+              0.19872793681330214
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.045660481842771716,
+            "ci": [
+              -0.0022149563922914733,
+              0.08986699486708516
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": -0.18333333333333332,
+            "ci": [
+              -0.5716523640703167,
+              0.4054554554554554
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.3455753682251541,
+            "ci": [
+              -0.4252232238721929,
+              0.7297077436639535
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "f1": {
+          "summary_kendall": {
+            "estimate": 0.12317940865021937,
+            "ci": [
+              -0.03686781804665919,
+              0.2854210948749904
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.14716876054359412,
+            "ci": [
+              -0.03387727847892032,
+              0.3149390940855313
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.12317940865021937,
+            "ci": [
+              0.07318832910019892,
+              0.16983621725712758
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.16666666666666666,
+            "ci": [
+              -0.360599844685502,
+              0.5637346437346437
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.6012597215556037,
+            "ci": [
+              -0.32192012978712026,
+              0.9123456399972062
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "embedding_hashing": {
+          "summary_kendall": {
+            "estimate": 0.1182683103531032,
+            "ci": [
+              -0.04317855356281342,
+              0.2859446844647934
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.14326588916019545,
+            "ci": [
+              -0.043440244517416314,
+              0.3381927752797716
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.1182683103531032,
+            "ci": [
+              0.07408955986489338,
+              0.16304949179973025
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.2833333333333333,
+            "ci": [
+              -0.17546524461955648,
+              0.639704370223408
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.6388112051422059,
+            "ci": [
+              -0.10706055241809348,
+              0.9577298026933834
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "faithfulness_lexical": {
+          "summary_kendall": {
+            "estimate": 0.3819845528150608,
+            "ci": [
+              0.10014428716935915,
+              0.5944567644055451
+            ],
+            "n_inputs_used": 94,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.40182384271109484,
+            "ci": [
+              0.11610280425674005,
+              0.6149198151783595
+            ],
+            "n_inputs_used": 94,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.3819845528150608,
+            "ci": [
+              0.32052279895123686,
+              0.44576222718568476
+            ],
+            "n_inputs_used": 94,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.4666666666666667,
+            "ci": [
+              0.018256318862842284,
+              0.7799639580602882
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.7114784992314811,
+            "ci": [
+              0.004126609090071633,
+              0.963966006769335
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "length_words": {
+          "summary_kendall": {
+            "estimate": 0.05669177942889378,
+            "ci": [
+              -0.08400281584607282,
+              0.21445830587221887
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.06746025024101819,
+            "ci": [
+              -0.09993342198272882,
+              0.2562306730719572
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.05669177942889378,
+            "ci": [
+              0.012808944025352403,
+              0.10194047806405857
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.4666666666666667,
+            "ci": [
+              -0.04506570790974459,
+              0.7758038240589898
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.2860335947369105,
+            "ci": [
+              -0.21224208492089805,
+              0.699835351918468
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "source_bigram_overlap": {
+          "summary_kendall": {
+            "estimate": 0.35056379145677335,
+            "ci": [
+              0.18034629520899786,
+              0.504700820920833
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.41590883899204534,
+            "ci": [
+              0.2192331008829079,
+              0.5844282286988951
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.35056379145677335,
+            "ci": [
+              0.3126204467597442,
+              0.3872575152298204
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.55,
+            "ci": [
+              0.14272608125819147,
+              0.839310108695367
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.7741839003689811,
+            "ci": [
+              0.17653566840582274,
+              0.9477439416467458
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "judge_mean20": {
+          "summary_kendall": {
+            "estimate": 0.41842882696803646,
+            "ci": [
+              0.30812737637137644,
+              0.5463769180564536
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.4996660880617158,
+            "ci": [
+              0.3584760779182369,
+              0.6377782793330274
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.41842882696803646,
+            "ci": [
+              0.3926433897984366,
+              0.4465511801754483
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.5833333333333334,
+            "ci": [
+              0.19625156397235713,
+              0.8738738738738738
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.9227183551189987,
+            "ci": [
+              0.709674893603146,
+              0.9729498860519264
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "judge_single": {
+          "summary_kendall": {
+            "estimate": 0.4262077153609629,
+            "ci": [
+              0.2939309740796402,
+              0.5577927614715378
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.47209049018113963,
+            "ci": [
+              0.3217069424445872,
+              0.6142653403552771
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.4262077153609629,
+            "ci": [
+              0.39457831966750556,
+              0.4603028268101436
+            ],
+            "n_inputs_used": 96,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.6,
+            "ci": [
+              0.20353982300884957,
+              0.8867948141951507
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.9122292977752805,
+            "ci": [
+              0.6964711237760557,
+              0.9703152956198338
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        }
+      },
+      "best_cheap_metric": "faithfulness_lexical",
+      "summary_level_tests": [
+        {
+          "a": "length_words",
+          "b": "rouge_1",
+          "level": "summary",
+          "kendall_a": 0.05669177942889378,
+          "kendall_b": 0.1276854836609356,
+          "difference": 0.07099370423204182,
+          "ci": [
+            -0.2066701964830736,
+            0.276212940773296
+          ],
+          "ci_inputs_only": [
+            0.0014364393440903526,
+            0.1385566262702826
+          ],
+          "p": 0.038980509745127435,
+          "p_holm": 0.35082458770614694
+        },
+        {
+          "a": "length_words",
+          "b": "rouge_2",
+          "level": "summary",
+          "kendall_a": 0.05669177942889378,
+          "kendall_b": 0.14074947122920456,
+          "difference": 0.08405769180031078,
+          "ci": [
+            -0.16491664706600737,
+            0.2767775385233202
+          ],
+          "ci_inputs_only": [
+            0.014429256739668429,
+            0.14674204317588604
+          ],
+          "p": 0.017491254372813594,
+          "p_holm": 0.17491254372813594
+        },
+        {
+          "a": "length_words",
+          "b": "rouge_l",
+          "level": "summary",
+          "kendall_a": 0.05669177942889378,
+          "kendall_b": 0.10500584483087409,
+          "difference": 0.04831406540198031,
+          "ci": [
+            -0.22356448671568122,
+            0.2635444709064514
+          ],
+          "ci_inputs_only": [
+            -0.028191167067878838,
+            0.11744846135288291
+          ],
+          "p": 0.17091454272863568,
+          "p_holm": 0.7766116941529235
+        },
+        {
+          "a": "length_words",
+          "b": "bleu",
+          "level": "summary",
+          "kendall_a": 0.05669177942889378,
+          "kendall_b": 0.045660481842771716,
+          "difference": -0.011031297586122063,
+          "ci": [
+            -0.2714230443391531,
+            0.20895005714346826
+          ],
+          "ci_inputs_only": [
+            -0.08253189623010082,
+            0.057298333402429645
+          ],
+          "p": 0.769615192403798,
+          "p_holm": 0.8395802098950524
+        },
+        {
+          "a": "length_words",
+          "b": "f1",
+          "level": "summary",
+          "kendall_a": 0.05669177942889378,
+          "kendall_b": 0.12317940865021937,
+          "difference": 0.06648762922132559,
+          "ci": [
+            -0.1968678088062388,
+            0.26776917097236974
+          ],
+          "ci_inputs_only": [
+            -0.0008660666953831186,
+            0.1346318779118757
+          ],
+          "p": 0.05247376311844078,
+          "p_holm": 0.4197901049475262
+        },
+        {
+          "a": "length_words",
+          "b": "embedding_hashing",
+          "level": "summary",
+          "kendall_a": 0.05669177942889378,
+          "kendall_b": 0.1182683103531032,
+          "difference": 0.06157653092420942,
+          "ci": [
+            -0.17056715002426467,
+            0.2441280482481502
+          ],
+          "ci_inputs_only": [
+            0.0015612410056026053,
+            0.1168925998220605
+          ],
+          "p": 0.06046976511744128,
+          "p_holm": 0.42328835582208896
+        },
+        {
+          "a": "length_words",
+          "b": "faithfulness_lexical",
+          "level": "summary",
+          "kendall_a": 0.05669177942889378,
+          "kendall_b": 0.3819845528150608,
+          "difference": 0.325292773386167,
+          "ci": [
+            -0.048779000719714256,
+            0.5521076194662344
+          ],
+          "ci_inputs_only": [
+            0.24864592153310763,
+            0.40529437569737947
+          ],
+          "p": 0.0004997501249375312,
+          "p_holm": 0.005997001499250375
+        },
+        {
+          "a": "source_bigram_overlap",
+          "b": "faithfulness_lexical",
+          "level": "summary",
+          "kendall_a": 0.35056379145677335,
+          "kendall_b": 0.3819845528150608,
+          "difference": 0.03142076135828742,
+          "ci": [
+            -0.14995436776296386,
+            0.2056923282748163
+          ],
+          "ci_inputs_only": [
+            -0.028929996235907522,
+            0.08936069867345829
+          ],
+          "p": 0.16941529235382308,
+          "p_holm": 0.7766116941529235
+        },
+        {
+          "a": "source_bigram_overlap",
+          "b": "judge_mean20",
+          "level": "summary",
+          "kendall_a": 0.35056379145677335,
+          "kendall_b": 0.41842882696803646,
+          "difference": 0.0678650355112631,
+          "ci": [
+            -0.019662054202103298,
+            0.19383483529968162
+          ],
+          "ci_inputs_only": [
+            0.03442179641897109,
+            0.10380009918060037
+          ],
+          "p": 0.0004997501249375312,
+          "p_holm": 0.005997001499250375
+        },
+        {
+          "a": "faithfulness_lexical",
+          "b": "judge_mean20",
+          "level": "summary",
+          "kendall_a": 0.3819845528150608,
+          "kendall_b": 0.41842882696803646,
+          "difference": 0.036444274152975686,
+          "ci": [
+            -0.17215150959986522,
+            0.29396454813024914
+          ],
+          "ci_inputs_only": [
+            -0.02641644264222297,
+            0.10323733559127414
+          ],
+          "p": 0.1519240379810095,
+          "p_holm": 0.7766116941529235
+        },
+        {
+          "a": "judge_single",
+          "b": "judge_mean20",
+          "level": "summary",
+          "kendall_a": 0.4262077153609629,
+          "kendall_b": 0.41842882696803646,
+          "difference": -0.007778888392926453,
+          "ci": [
+            -0.045409354025356265,
+            0.03876291500275132
+          ],
+          "ci_inputs_only": [
+            -0.02605377665756554,
+            0.010513753526379172
+          ],
+          "p": 0.4197901049475262,
+          "p_holm": 0.8395802098950524
+        },
+        {
+          "a": "faithfulness_lexical",
+          "b": "judge_single",
+          "level": "summary",
+          "kendall_a": 0.3819845528150608,
+          "kendall_b": 0.4262077153609629,
+          "difference": 0.04422316254590214,
+          "ci": [
+            -0.16540490487568987,
+            0.29390937404695877
+          ],
+          "ci_inputs_only": [
+            -0.029610868343750426,
+            0.11371016354386523
+          ],
+          "p": 0.1294352823588206,
+          "p_holm": 0.7766116941529235
+        }
+      ],
+      "system_level_tests": [
+        {
+          "a": "faithfulness_lexical",
+          "b": "judge_mean20",
+          "level": "system",
+          "kendall_a": 0.4666666666666667,
+          "kendall_b": 0.5833333333333334,
+          "difference": 0.1166666666666667,
+          "ci": [
+            -0.28061234154016634,
+            0.6332885687109563
+          ],
+          "ci_inputs_only": [
+            -0.050723015010827564,
+            0.3591170958230456
+          ],
+          "p": 0.2048975512243878,
+          "p_holm": 0.4097951024487756
+        },
+        {
+          "a": "length_words",
+          "b": "faithfulness_lexical",
+          "level": "system",
+          "kendall_a": 0.4666666666666667,
+          "kendall_b": 0.4666666666666667,
+          "difference": 0.0,
+          "ci": [
+            -0.35404493072494375,
+            0.46865114529957963
+          ],
+          "ci_inputs_only": [
+            -0.11732136813521016,
+            0.1948057726688362
+          ],
+          "p": 1.0,
+          "p_holm": 1.0
+        }
+      ],
+      "reproduction": {
+        "rouge_1": {
+          "ours": [
+            0.150749961800518,
+            0.1276854836609356
+          ],
+          "published": [
+            0.16,
+            0.13
+          ]
+        },
+        "rouge_2": {
+          "ours": [
+            0.16848914443138993,
+            0.14074947122920456
+          ],
+          "published": [
+            0.187,
+            0.155
+          ]
+        },
+        "rouge_l": {
+          "ours": [
+            0.12648233139222273,
+            0.10500584483087409
+          ],
+          "published": [
+            0.115,
+            0.092
+          ]
+        },
+        "judge_mean20": {
+          "ours": [
+            0.4996660880617158,
+            0.41842882696803646
+          ],
+          "published": [
+            0.507,
+            0.425
+          ]
+        }
+      },
+      "human_mean": 4.660416666666666,
+      "docs_with_constant_human_score": 4
+    },
+    "fluency": {
+      "judge_parsing": {
+        "samples": 32000,
+        "unparseable": 7,
+        "human_score_mismatches": 0
+      },
+      "correlations": {
+        "rouge_1": {
+          "summary_kendall": {
+            "estimate": 0.09159111661158839,
+            "ci": [
+              -0.023517203623066987,
+              0.20484982653573697
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.11078403742834221,
+            "ci": [
+              -0.02620081567614362,
+              0.2320481963739858
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.09159111661158839,
+            "ci": [
+              0.04319615206240723,
+              0.13657656720415987
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.37657233394007533,
+            "ci": [
+              -0.24776376146788986,
+              0.6869565217391305
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.5664843300211122,
+            "ci": [
+              -0.07413146895182036,
+              0.9178457744773245
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "rouge_2": {
+          "summary_kendall": {
+            "estimate": 0.09102623214660815,
+            "ci": [
+              -0.005196818423807234,
+              0.18447881158540744
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.10953414741922181,
+            "ci": [
+              -0.0028656562058177078,
+              0.22097140774293278
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.09102623214660815,
+            "ci": [
+              0.04138145442353573,
+              0.13895862843235968
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.3096261412396175,
+            "ci": [
+              -0.2241651133892513,
+              0.7064887406171809
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.5976582715279295,
+            "ci": [
+              -0.08894233997850966,
+              0.9189156155350885
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "rouge_l": {
+          "summary_kendall": {
+            "estimate": 0.09190702986895849,
+            "ci": [
+              -0.028294288588249512,
+              0.19569334136446123
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.11132131177005383,
+            "ci": [
+              -0.019988441377010814,
+              0.23294098636240218
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.09190702986895849,
+            "ci": [
+              0.047411331039664543,
+              0.13296657537228265
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.20920685218893076,
+            "ci": [
+              -0.2632753759398495,
+              0.6852437406850079
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.5437569652980162,
+            "ci": [
+              -0.06442044049660481,
+              0.8462637063731245
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "bleu": {
+          "summary_kendall": {
+            "estimate": 0.043385313581692675,
+            "ci": [
+              -0.04238526700909547,
+              0.12992422268901
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.05143628177492767,
+            "ci": [
+              -0.051979283813688444,
+              0.1515726903867019
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.043385313581692675,
+            "ci": [
+              -0.0015896462659399579,
+              0.08658403585936095
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.12552411131335844,
+            "ci": [
+              -0.3439339138428141,
+              0.592982515203615
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.35846878592682974,
+            "ci": [
+              -0.21544792918263247,
+              0.7167734096682739
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "f1": {
+          "summary_kendall": {
+            "estimate": 0.09211787409760827,
+            "ci": [
+              -0.020654088189508164,
+              0.2034776867780366
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.11046977700405758,
+            "ci": [
+              -0.01921037273878495,
+              0.2320211401476585
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.09211787409760827,
+            "ci": [
+              0.04090712050399986,
+              0.13652404881456273
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.510464719340991,
+            "ci": [
+              -0.1818379446640316,
+              0.7222477445301165
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.5564937296840702,
+            "ci": [
+              -0.09451547191715488,
+              0.9257994910100672
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "embedding_hashing": {
+          "summary_kendall": {
+            "estimate": 0.07820403897129662,
+            "ci": [
+              -0.040126610349501886,
+              0.2020642710807034
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.09434238678139598,
+            "ci": [
+              -0.043298675587132844,
+              0.23175249048534424
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.07820403897129662,
+            "ci": [
+              0.031423852524880704,
+              0.12277880842777297
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.47699162299076214,
+            "ci": [
+              -0.02598571198723478,
+              0.7297686022097144
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.5553334326528707,
+            "ci": [
+              -0.05988553221570711,
+              0.956136778047021
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "faithfulness_lexical": {
+          "summary_kendall": {
+            "estimate": 0.3138708725254973,
+            "ci": [
+              0.1027104985657423,
+              0.4628567998131619
+            ],
+            "n_inputs_used": 95,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.3323361068321335,
+            "ci": [
+              0.13031020320530673,
+              0.4843377390969462
+            ],
+            "n_inputs_used": 95,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.3138708725254973,
+            "ci": [
+              0.2502757687005526,
+              0.38440390859871676
+            ],
+            "n_inputs_used": 95,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.2928895930645031,
+            "ci": [
+              -0.2501240858524199,
+              0.7241537488136666
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.6072630849001314,
+            "ci": [
+              -0.18999970830474297,
+              0.9363197573982022
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "length_words": {
+          "summary_kendall": {
+            "estimate": -0.02104743288382675,
+            "ci": [
+              -0.16450505887185612,
+              0.12245830493281688
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": -0.024310660742294137,
+            "ci": [
+              -0.19505254778856232,
+              0.14326544190675
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": -0.02104743288382675,
+            "ci": [
+              -0.0620794006010812,
+              0.019129955286378203
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.22594340036404523,
+            "ci": [
+              -0.31592225977788496,
+              0.6331917402603803
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.20788660368305664,
+            "ci": [
+              -0.25329920912517595,
+              0.6661380739543341
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "source_bigram_overlap": {
+          "summary_kendall": {
+            "estimate": 0.26066866832988345,
+            "ci": [
+              0.07525519415144993,
+              0.4057832316491636
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.3122042032076296,
+            "ci": [
+              0.12174949268599268,
+              0.4854641464519977
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.26066866832988345,
+            "ci": [
+              0.2223681334050204,
+              0.2972095371614574
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.2761530448893886,
+            "ci": [
+              -0.2107177033492821,
+              0.7136788726122872
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.6915685871231557,
+            "ci": [
+              0.022655308516884142,
+              0.9364149964571175
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "judge_mean20": {
+          "summary_kendall": {
+            "estimate": 0.4566009465837636,
+            "ci": [
+              0.2874489925601989,
+              0.5882834698997854
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.5068867693812633,
+            "ci": [
+              0.328104291777181,
+              0.6578867848599053
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.4566009465837636,
+            "ci": [
+              0.4166941927323928,
+              0.4984904970296218
+            ],
+            "n_inputs_used": 98,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.7782494901428224,
+            "ci": [
+              0.39622109298828173,
+              0.9131268810519806
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.9210460264897966,
+            "ci": [
+              0.7388947387554071,
+              0.987538065426706
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "judge_single": {
+          "summary_kendall": {
+            "estimate": 0.4843225594261439,
+            "ci": [
+              0.3300298863115511,
+              0.6233840085754228
+            ],
+            "n_inputs_used": 97,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.5074481096737278,
+            "ci": [
+              0.35097115809372914,
+              0.659368539862465
+            ],
+            "n_inputs_used": 97,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.4843225594261439,
+            "ci": [
+              0.4410377737721519,
+              0.5332979762520373
+            ],
+            "n_inputs_used": 97,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.7796890154774129,
+            "ci": [
+              0.3885633308923688,
+              0.9279878079654666
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.9368309430489099,
+            "ci": [
+              0.7736062700875538,
+              0.9913081037391265
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        }
+      },
+      "best_cheap_metric": "faithfulness_lexical",
+      "summary_level_tests": [
+        {
+          "a": "length_words",
+          "b": "rouge_1",
+          "level": "summary",
+          "kendall_a": -0.02104743288382675,
+          "kendall_b": 0.09159111661158839,
+          "difference": 0.11263854949541514,
+          "ci": [
+            -0.11153081093506108,
+            0.313197322245226
+          ],
+          "ci_inputs_only": [
+            0.054221528071548696,
+            0.1700609423105205
+          ],
+          "p": 0.0009995002498750624,
+          "p_holm": 0.0079960019990005
+        },
+        {
+          "a": "length_words",
+          "b": "rouge_2",
+          "level": "summary",
+          "kendall_a": -0.02104743288382675,
+          "kendall_b": 0.09102623214660815,
+          "difference": 0.11207366503043491,
+          "ci": [
+            -0.0959949449361146,
+            0.2978164055862908
+          ],
+          "ci_inputs_only": [
+            0.048321597752497294,
+            0.1729692675132784
+          ],
+          "p": 0.0009995002498750624,
+          "p_holm": 0.0079960019990005
+        },
+        {
+          "a": "length_words",
+          "b": "rouge_l",
+          "level": "summary",
+          "kendall_a": -0.02104743288382675,
+          "kendall_b": 0.09190702986895849,
+          "difference": 0.11295446275278524,
+          "ci": [
+            -0.1176635698670965,
+            0.30838181211166443
+          ],
+          "ci_inputs_only": [
+            0.04902922324245998,
+            0.17363672977208358
+          ],
+          "p": 0.0009995002498750624,
+          "p_holm": 0.0079960019990005
+        },
+        {
+          "a": "length_words",
+          "b": "bleu",
+          "level": "summary",
+          "kendall_a": -0.02104743288382675,
+          "kendall_b": 0.043385313581692675,
+          "difference": 0.06443274646551943,
+          "ci": [
+            -0.12621154818399197,
+            0.2609111393992672
+          ],
+          "ci_inputs_only": [
+            0.0010807345707439413,
+            0.12504763705622854
+          ],
+          "p": 0.06146926536731634,
+          "p_holm": 0.12293853073463268
+        },
+        {
+          "a": "length_words",
+          "b": "f1",
+          "level": "summary",
+          "kendall_a": -0.02104743288382675,
+          "kendall_b": 0.09211787409760827,
+          "difference": 0.11316530698143502,
+          "ci": [
+            -0.09621270870096821,
+            0.3041834326482414
+          ],
+          "ci_inputs_only": [
+            0.057574200305122794,
+            0.17089791634784854
+          ],
+          "p": 0.0009995002498750624,
+          "p_holm": 0.0079960019990005
+        },
+        {
+          "a": "length_words",
+          "b": "embedding_hashing",
+          "level": "summary",
+          "kendall_a": -0.02104743288382675,
+          "kendall_b": 0.07820403897129662,
+          "difference": 0.09925147185512337,
+          "ci": [
+            -0.0957577028055548,
+            0.2850035987800287
+          ],
+          "ci_inputs_only": [
+            0.043313222949254854,
+            0.15649817633111768
+          ],
+          "p": 0.0014992503748125937,
+          "p_holm": 0.0079960019990005
+        },
+        {
+          "a": "length_words",
+          "b": "faithfulness_lexical",
+          "level": "summary",
+          "kendall_a": -0.02104743288382675,
+          "kendall_b": 0.3138708725254973,
+          "difference": 0.33491830540932405,
+          "ci": [
+            0.02637460519882189,
+            0.5329392924351433
+          ],
+          "ci_inputs_only": [
+            0.26749788210562986,
+            0.4101148124745253
+          ],
+          "p": 0.0004997501249375312,
+          "p_holm": 0.005997001499250375
+        },
+        {
+          "a": "source_bigram_overlap",
+          "b": "faithfulness_lexical",
+          "level": "summary",
+          "kendall_a": 0.26066866832988345,
+          "kendall_b": 0.3138708725254973,
+          "difference": 0.053202204195613834,
+          "ci": [
+            -0.0846175340481241,
+            0.19550765637814152
+          ],
+          "ci_inputs_only": [
+            -5.75266550926799e-05,
+            0.1091850613036318
+          ],
+          "p": 0.028985507246376812,
+          "p_holm": 0.08695652173913043
+        },
+        {
+          "a": "source_bigram_overlap",
+          "b": "judge_mean20",
+          "level": "summary",
+          "kendall_a": 0.26066866832988345,
+          "kendall_b": 0.4566009465837636,
+          "difference": 0.19593227825388015,
+          "ci": [
+            0.09795901924894765,
+            0.3230071922199182
+          ],
+          "ci_inputs_only": [
+            0.1535925036726283,
+            0.24169565753522296
+          ],
+          "p": 0.0004997501249375312,
+          "p_holm": 0.005997001499250375
+        },
+        {
+          "a": "faithfulness_lexical",
+          "b": "judge_mean20",
+          "level": "summary",
+          "kendall_a": 0.3138708725254973,
+          "kendall_b": 0.4566009465837636,
+          "difference": 0.14273007405826632,
+          "ci": [
+            -0.03330602512733978,
+            0.315381519254616
+          ],
+          "ci_inputs_only": [
+            0.06749651271251478,
+            0.21917104704330959
+          ],
+          "p": 0.0004997501249375312,
+          "p_holm": 0.005997001499250375
+        },
+        {
+          "a": "judge_single",
+          "b": "judge_mean20",
+          "level": "summary",
+          "kendall_a": 0.4843225594261439,
+          "kendall_b": 0.4566009465837636,
+          "difference": -0.027721612842380283,
+          "ci": [
+            -0.09361915020445871,
+            0.025165354284248865
+          ],
+          "ci_inputs_only": [
+            -0.05938015949505222,
+            0.002645140286254425
+          ],
+          "p": 0.1329335332333833,
+          "p_holm": 0.1329335332333833
+        },
+        {
+          "a": "faithfulness_lexical",
+          "b": "judge_single",
+          "level": "summary",
+          "kendall_a": 0.3138708725254973,
+          "kendall_b": 0.4843225594261439,
+          "difference": 0.1704516869006466,
+          "ci": [
+            -0.009648416414746648,
+            0.3555245940523424
+          ],
+          "ci_inputs_only": [
+            0.0925327128791856,
+            0.24474389314059383
+          ],
+          "p": 0.0004997501249375312,
+          "p_holm": 0.005997001499250375
+        }
+      ],
+      "system_level_tests": [
+        {
+          "a": "faithfulness_lexical",
+          "b": "judge_mean20",
+          "level": "system",
+          "kendall_a": 0.2928895930645031,
+          "kendall_b": 0.7782494901428224,
+          "difference": 0.48535989707831934,
+          "ci": [
+            -0.08854565244129128,
+            0.9204391543763975
+          ],
+          "ci_inputs_only": [
+            0.1913444555878099,
+            0.6166666666666666
+          ],
+          "p": 0.0004997501249375312,
+          "p_holm": 0.0009995002498750624
+        },
+        {
+          "a": "length_words",
+          "b": "faithfulness_lexical",
+          "level": "system",
+          "kendall_a": 0.22594340036404523,
+          "kendall_b": 0.2928895930645031,
+          "difference": 0.06694619270045785,
+          "ci": [
+            -0.32658398756932006,
+            0.5202111423642924
+          ],
+          "ci_inputs_only": [
+            -0.07441292940279802,
+            0.23335779186129005
+          ],
+          "p": 0.36931534232883556,
+          "p_holm": 0.36931534232883556
+        }
+      ],
+      "reproduction": {
+        "rouge_1": {
+          "ours": [
+            0.11078403742834221,
+            0.09159111661158839
+          ],
+          "published": [
+            0.115,
+            0.094
+          ]
+        },
+        "rouge_2": {
+          "ours": [
+            0.10953414741922181,
+            0.09102623214660815
+          ],
+          "published": [
+            0.159,
+            0.128
+          ]
+        },
+        "rouge_l": {
+          "ours": [
+            0.11132131177005383,
+            0.09190702986895849
+          ],
+          "published": [
+            0.105,
+            0.084
+          ]
+        },
+        "judge_mean20": {
+          "ours": [
+            0.5068867693812633,
+            0.4566009465837636
+          ],
+          "published": [
+            0.455,
+            0.378
+          ]
+        }
+      },
+      "human_mean": 4.672916666666667,
+      "docs_with_constant_human_score": 2
+    },
+    "relevance": {
+      "judge_parsing": {
+        "samples": 32000,
+        "unparseable": 0,
+        "human_score_mismatches": 0
+      },
+      "correlations": {
+        "rouge_1": {
+          "summary_kendall": {
+            "estimate": 0.1917245953093067,
+            "ci": [
+              0.09064165467118782,
+              0.2847031777445363
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.25045544062788994,
+            "ci": [
+              0.11745977160604225,
+              0.366503882399146
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.1917245953093067,
+            "ci": [
+              0.14418922368838952,
+              0.2414938030619457
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.4666666666666667,
+            "ci": [
+              -0.1274094931617054,
+              0.8070175438596491
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.6050564516977621,
+            "ci": [
+              0.15208731159606254,
+              0.8677340721338729
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "rouge_2": {
+          "summary_kendall": {
+            "estimate": 0.13786167993375376,
+            "ci": [
+              0.03592787196920196,
+              0.22859895762782517
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.18288317965894682,
+            "ci": [
+              0.0631173427281196,
+              0.2884026438413879
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.13786167993375376,
+            "ci": [
+              0.09110469448099097,
+              0.18138136626617385
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.43333333333333335,
+            "ci": [
+              -0.10729037267080731,
+              0.8261974944731023
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.6364236349147738,
+            "ci": [
+              0.13442217703940507,
+              0.8814615240302015
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "rouge_l": {
+          "summary_kendall": {
+            "estimate": 0.14609325965968942,
+            "ci": [
+              0.03515599908500029,
+              0.24275013408341725
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.1915997176150691,
+            "ci": [
+              0.052664714937515296,
+              0.3099836841437795
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.14609325965968942,
+            "ci": [
+              0.09920607326399794,
+              0.1911117314341442
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.3333333333333333,
+            "ci": [
+              -0.23899908452853214,
+              0.7064220183486238
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.6167572882862484,
+            "ci": [
+              -0.019497719315866278,
+              0.85715727915087
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "bleu": {
+          "summary_kendall": {
+            "estimate": 0.1027307290599865,
+            "ci": [
+              -0.004985198044716213,
+              0.20305808875016526
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.13451858501246952,
+            "ci": [
+              -0.005817019509271032,
+              0.26234259669728516
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.1027307290599865,
+            "ci": [
+              0.05795100003165943,
+              0.14972182646841897
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.18333333333333332,
+            "ci": [
+              -0.36372015258817414,
+              0.6217060810810809
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.49082642966340756,
+            "ci": [
+              -0.28321323965812967,
+              0.7722969080802975
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "f1": {
+          "summary_kendall": {
+            "estimate": 0.18044671332165976,
+            "ci": [
+              0.07720397629119737,
+              0.28349087896613506
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.23718321437583828,
+            "ci": [
+              0.10489036363801121,
+              0.3561484715461001
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.18044671332165976,
+            "ci": [
+              0.1312995385596645,
+              0.2309016919550514
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.43333333333333335,
+            "ci": [
+              -0.1480778032036611,
+              0.7858082706766917
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.5898373081667725,
+            "ci": [
+              0.09031575214523295,
+              0.8585568616379624
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "embedding_hashing": {
+          "summary_kendall": {
+            "estimate": 0.16925382025171742,
+            "ci": [
+              0.05756585716533316,
+              0.2796669469454036
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.22558098294887977,
+            "ci": [
+              0.09031593513955348,
+              0.35028539479356946
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.16925382025171742,
+            "ci": [
+              0.12527708148953584,
+              0.21658186878738264
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.55,
+            "ci": [
+              0.1170652953838795,
+              0.8230476634063033
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.5701033002799372,
+            "ci": [
+              0.25671012325608694,
+              0.8438938165587968
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "faithfulness_lexical": {
+          "summary_kendall": {
+            "estimate": 0.11201579210382476,
+            "ci": [
+              -0.08222781161448911,
+              0.2676833797133937
+            ],
+            "n_inputs_used": 97,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.12827770601079425,
+            "ci": [
+              -0.08914449838498464,
+              0.3061475856993232
+            ],
+            "n_inputs_used": 97,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.11201579210382476,
+            "ci": [
+              0.05817075561380799,
+              0.16361244235775133
+            ],
+            "n_inputs_used": 97,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.3,
+            "ci": [
+              -0.23893805309734514,
+              0.7432081354352076
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.33061084051900846,
+            "ci": [
+              -0.5200765385322371,
+              0.7003318966785763
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "length_words": {
+          "summary_kendall": {
+            "estimate": 0.10252915211215478,
+            "ci": [
+              -0.04015044069762728,
+              0.24240427951261295
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.1298528784242362,
+            "ci": [
+              -0.049651384194514064,
+              0.3036293632681257
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.10252915211215478,
+            "ci": [
+              0.05435668104593095,
+              0.15220076848409467
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.23333333333333334,
+            "ci": [
+              -0.2857453416149068,
+              0.6756768443138105
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.24024137644418347,
+            "ci": [
+              -0.2989520304026695,
+              0.7311895660603639
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "source_bigram_overlap": {
+          "summary_kendall": {
+            "estimate": 0.13390496933879809,
+            "ci": [
+              -0.07241720006652572,
+              0.31765332727558365
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.1689254210751491,
+            "ci": [
+              -0.06694562771737154,
+              0.3905622646347492
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.13390496933879809,
+            "ci": [
+              0.08857904965721883,
+              0.178148561936103
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.25,
+            "ci": [
+              -0.21825824617860007,
+              0.75
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.35969029097364774,
+            "ci": [
+              -0.41038186725896114,
+              0.7378219965377423
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "judge_mean20": {
+          "summary_kendall": {
+            "estimate": 0.4529150314250854,
+            "ci": [
+              0.3632330169404058,
+              0.5277878495428191
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.5636213000867795,
+            "ci": [
+              0.45445465941343705,
+              0.6340026962058793
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.4529150314250854,
+            "ci": [
+              0.413515344206808,
+              0.49094112153760106
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.8833333333333333,
+            "ci": [
+              0.6173913043478261,
+              0.9816555462885738
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.9344485684717939,
+            "ci": [
+              0.8419505885744359,
+              0.9812620548730432
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        },
+        "judge_single": {
+          "summary_kendall": {
+            "estimate": 0.4250444626166862,
+            "ci": [
+              0.32731661572083426,
+              0.5057076812634327
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_spearman": {
+            "estimate": 0.49135132503112255,
+            "ci": [
+              0.3808262106733271,
+              0.5777721384354197
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "summary_kendall_inputs_only": {
+            "estimate": 0.4250444626166862,
+            "ci": [
+              0.3807262046486235,
+              0.46679554215698355
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_kendall": {
+            "estimate": 0.9166666666666666,
+            "ci": [
+              0.6575840937922772,
+              0.9823047663406304
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          },
+          "system_pearson": {
+            "estimate": 0.9447908028307612,
+            "ci": [
+              0.8464749963901181,
+              0.9842589204714608
+            ],
+            "n_inputs_used": 100,
+            "n_invalid": 0
+          }
+        }
+      },
+      "best_cheap_metric": "rouge_1",
+      "summary_level_tests": [
+        {
+          "a": "length_words",
+          "b": "rouge_1",
+          "level": "summary",
+          "kendall_a": 0.10252915211215478,
+          "kendall_b": 0.1917245953093067,
+          "difference": 0.0891954431971519,
+          "ci": [
+            -0.1050657184576028,
+            0.27362351576471694
+          ],
+          "ci_inputs_only": [
+            0.021816902569532903,
+            0.15478676146915593
+          ],
+          "p": 0.005497251374312844,
+          "p_holm": 0.049475262368815595
+        },
+        {
+          "a": "length_words",
+          "b": "rouge_2",
+          "level": "summary",
+          "kendall_a": 0.10252915211215478,
+          "kendall_b": 0.13786167993375376,
+          "difference": 0.03533252782159897,
+          "ci": [
+            -0.16109071973545233,
+            0.22827046455368827
+          ],
+          "ci_inputs_only": [
+            -0.032806809196135316,
+            0.10673594421417772
+          ],
+          "p": 0.25087456271864067,
+          "p_holm": 1.0
+        },
+        {
+          "a": "length_words",
+          "b": "rouge_l",
+          "level": "summary",
+          "kendall_a": 0.10252915211215478,
+          "kendall_b": 0.14609325965968942,
+          "difference": 0.04356410754753463,
+          "ci": [
+            -0.17524397060979688,
+            0.25528299182913167
+          ],
+          "ci_inputs_only": [
+            -0.031924120877642535,
+            0.1123713041894039
+          ],
+          "p": 0.17091454272863568,
+          "p_holm": 0.8545727136431784
+        },
+        {
+          "a": "length_words",
+          "b": "bleu",
+          "level": "summary",
+          "kendall_a": 0.10252915211215478,
+          "kendall_b": 0.1027307290599865,
+          "difference": 0.00020157694783171087,
+          "ci": [
+            -0.21675170556971432,
+            0.20956162260072667
+          ],
+          "ci_inputs_only": [
+            -0.07126385421466776,
+            0.07285651029746672
+          ],
+          "p": 0.9955022488755623,
+          "p_holm": 1.0
+        },
+        {
+          "a": "length_words",
+          "b": "f1",
+          "level": "summary",
+          "kendall_a": 0.10252915211215478,
+          "kendall_b": 0.18044671332165976,
+          "difference": 0.07791756120950498,
+          "ci": [
+            -0.12254069426570076,
+            0.26518246807408663
+          ],
+          "ci_inputs_only": [
+            0.008811198002205534,
+            0.14434579134333234
+          ],
+          "p": 0.012993503248375811,
+          "p_holm": 0.10394802598700649
+        },
+        {
+          "a": "length_words",
+          "b": "embedding_hashing",
+          "level": "summary",
+          "kendall_a": 0.10252915211215478,
+          "kendall_b": 0.16925382025171742,
+          "difference": 0.06672466813956264,
+          "ci": [
+            -0.11498528162423312,
+            0.2309975171318921
+          ],
+          "ci_inputs_only": [
+            0.005670365454867944,
+            0.12236288629146719
+          ],
+          "p": 0.017491254372813594,
+          "p_holm": 0.12243878060969515
+        },
+        {
+          "a": "length_words",
+          "b": "faithfulness_lexical",
+          "level": "summary",
+          "kendall_a": 0.10252915211215478,
+          "kendall_b": 0.11201579210382476,
+          "difference": 0.009486639991669973,
+          "ci": [
+            -0.20206942358791707,
+            0.17863489103237778
+          ],
+          "ci_inputs_only": [
+            -0.0658014350169848,
+            0.07754685401631854
+          ],
+          "p": 0.7481259370314842,
+          "p_holm": 1.0
+        },
+        {
+          "a": "source_bigram_overlap",
+          "b": "faithfulness_lexical",
+          "level": "summary",
+          "kendall_a": 0.13390496933879809,
+          "kendall_b": 0.11201579210382476,
+          "difference": -0.021889177234973328,
+          "ci": [
+            -0.12866159123749915,
+            0.09081528988787681
+          ],
+          "ci_inputs_only": [
+            -0.0756478365798077,
+            0.032560755001702135
+          ],
+          "p": 0.35732133933033483,
+          "p_holm": 1.0
+        },
+        {
+          "a": "source_bigram_overlap",
+          "b": "judge_mean20",
+          "level": "summary",
+          "kendall_a": 0.13390496933879809,
+          "kendall_b": 0.4529150314250854,
+          "difference": 0.3190100620862873,
+          "ci": [
+            0.1263861323363627,
+            0.5265102994935139
+          ],
+          "ci_inputs_only": [
+            0.26593433560149615,
+            0.36964519628578496
+          ],
+          "p": 0.0004997501249375312,
+          "p_holm": 0.005997001499250375
+        },
+        {
+          "a": "rouge_1",
+          "b": "judge_mean20",
+          "level": "summary",
+          "kendall_a": 0.1917245953093067,
+          "kendall_b": 0.4529150314250854,
+          "difference": 0.2611904361157787,
+          "ci": [
+            0.15661388717302094,
+            0.3702791114948151
+          ],
+          "ci_inputs_only": [
+            0.21003032375335212,
+            0.31310747754754625
+          ],
+          "p": 0.0004997501249375312,
+          "p_holm": 0.005997001499250375
+        },
+        {
+          "a": "judge_single",
+          "b": "judge_mean20",
+          "level": "summary",
+          "kendall_a": 0.4250444626166862,
+          "kendall_b": 0.4529150314250854,
+          "difference": 0.027870568808399165,
+          "ci": [
+            -0.01916773203368548,
+            0.08210863424845288
+          ],
+          "ci_inputs_only": [
+            0.0013714415138745516,
+            0.05473677324552017
+          ],
+          "p": 0.03248375812093953,
+          "p_holm": 0.19490254872563717
+        },
+        {
+          "a": "rouge_1",
+          "b": "judge_single",
+          "level": "summary",
+          "kendall_a": 0.1917245953093067,
+          "kendall_b": 0.4250444626166862,
+          "difference": 0.23331986730737952,
+          "ci": [
+            0.12147050096293964,
+            0.34422934966089097
+          ],
+          "ci_inputs_only": [
+            0.1801192531065059,
+            0.28790345450567406
+          ],
+          "p": 0.0004997501249375312,
+          "p_holm": 0.005997001499250375
+        }
+      ],
+      "system_level_tests": [
+        {
+          "a": "rouge_1",
+          "b": "judge_mean20",
+          "level": "system",
+          "kendall_a": 0.4666666666666667,
+          "kendall_b": 0.8833333333333333,
+          "difference": 0.41666666666666663,
+          "ci": [
+            0.0,
+            0.9734513274336283
+          ],
+          "ci_inputs_only": [
+            0.18408281251143588,
+            0.6833333333333333
+          ],
+          "p": 0.0004997501249375312,
+          "p_holm": 0.0009995002498750624
+        },
+        {
+          "a": "length_words",
+          "b": "rouge_1",
+          "level": "system",
+          "kendall_a": 0.23333333333333334,
+          "kendall_b": 0.4666666666666667,
+          "difference": 0.23333333333333334,
+          "ci": [
+            -0.6549440815267912,
+            0.9126218323586741
+          ],
+          "ci_inputs_only": [
+            -0.033333333333333326,
+            0.45225629737655454
+          ],
+          "p": 0.04547726136931534,
+          "p_holm": 0.04547726136931534
+        }
+      ],
+      "reproduction": {
+        "rouge_1": {
+          "ours": [
+            0.25045544062788994,
+            0.1917245953093067
+          ],
+          "published": [
+            0.326,
+            0.252
+          ]
+        },
+        "rouge_2": {
+          "ours": [
+            0.18288317965894682,
+            0.13786167993375376
+          ],
+          "published": [
+            0.29,
+            0.219
+          ]
+        },
+        "rouge_l": {
+          "ours": [
+            0.1915997176150691,
+            0.14609325965968942
+          ],
+          "published": [
+            0.311,
+            0.237
+          ]
+        },
+        "judge_mean20": {
+          "ours": [
+            0.5636213000867795,
+            0.4529150314250854
+          ],
+          "published": [
+            0.547,
+            0.433
+          ]
+        }
+      },
+      "human_mean": 3.777083333333333,
+      "docs_with_constant_human_score": 0
+    }
+  },
+  "n_boot": 1000,
+  "n_perm": 2000,
+  "seed": 0,
+  "seconds": 138.5,
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "machine": "x86_64",
+  "processor": "x86_64"
+}
