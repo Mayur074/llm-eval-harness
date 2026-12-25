@@ -31,7 +31,8 @@ Most LLM projects get judged by "it looked fine when I tried a few prompts." Tha
 | Statistics: bootstrap CIs (BCa, clustered), Wilson intervals, paired permutation test, Holm correction, power/MDE, Diebold-Mariano | done |
 | Regression gates: two explicit rules, run-level checks, power report, CI job with a planted-regression self-test | done |
 | Static HTML report: CIs, per-slice breakdowns with slice-vs-rest tests, worst samples with judge rationales, baseline diff | done |
-| Experiments (judge bias, metric vs human correlation, sample size) | days 11 to 13 |
+| Meta-evaluation: metric-human correlation at summary and system level, two-way bootstrap, paired permutation test | done |
+| Experiments: sample size (done), metric vs human correlation (done), judge bias | days 11 to 13 |
 
 ## Quick start
 
@@ -425,6 +426,8 @@ The lexical check catches three quarters of hallucinated sentences but raises ab
 | `holm_adjust(p_values)` | family-wise correction when several metrics are tested on the same two runs |
 | `minimum_detectable_effect`, `required_sample_size`, `mde_table` | normal-approximation power analysis for paired comparisons |
 | `resampled_power`, `resampled_power_curve`, `resampled_mde` | the same questions answered without the normal formula: draw many datasets of size n from a pilot's paired differences, run the sign-flip test on each, count rejections. `shift=0.0` gives the false positive rate on data shaped like yours. Discrete differences (at most 20 distinct values) are moved to a new mean by exponential tilting, which keeps ties as ties; continuous ones by shifting. `llmeval power A B --resample 1000` adds this column |
+| `meta_correlation(metric, human, level, method, resample)` | how well a metric agrees with human ratings. Both are (systems, inputs) grids. `level="summary"` correlates per input across systems and averages, `"system"` correlates system means, `"global"` everything. Pearson, Spearman or Kendall tau-b. The bootstrap resamples systems, inputs or both (default) |
+| `compare_correlations(metric_a, metric_b, human)` | is metric B closer to people than metric A? Paired permutation test that swaps the two metrics' standardised scores, plus a bootstrap CI for the difference on shared resamples |
 | `diebold_mariano(loss_a, loss_b, horizon)` | equal-accuracy test for two forecasts with autocorrelated errors, with the Harvey-Leybourne-Newbold correction (used by the grid forecasting project) |
 
 ```python
@@ -470,6 +473,22 @@ The last row matters in practice: the MDE from the normal formula is optimistic 
 Medians over the 153 pairs, resampled MDE in win-rate points. Other findings: the hard verdict needs 1.48 times as many prompts as the judge's probability for the same power; pairing cuts variance 1.79-fold against comparing two win rates; for the judge's probability the normal formula is accurate within 6% at n ≥ 100, while for hard verdicts at n = 50 it overstates power by 6 points on average. None of the 9 pairs less than 2 points apart was significant on all 805 prompts.
 
 That last check is why `resampled_power` tilts discrete differences instead of shifting them: shifting turns ties into small non-zero differences, and on the hard verdicts it reported a false positive rate of 0.052 at n = 50 where the test really runs at 0.023.
+
+### Do the metrics agree with people? (SummEval expert ratings)
+
+`python scripts/summeval_correlation.py --download` scores the 1,600 SummEval summaries (16 systems x 100 CNN/DailyMail articles, expert ratings on four dimensions) with the harness's metrics, adds G-Eval's published GPT-4 judge outputs as the judge column (no model calls), and correlates each with the experts. Full write-up: [experiments/summeval_metric_correlation](experiments/summeval_metric_correlation/README.md).
+
+Summary-level Kendall tau (per article, across systems), 95% CI resampling systems and articles:
+
+| metric | coherence | consistency | fluency | relevance |
+|---|---|---|---|---|
+| best reference-overlap metric | 0.105 (ROUGE-L) | 0.141 (ROUGE-2) | 0.092 (ROUGE-1) | 0.192 (ROUGE-1) |
+| offline faithfulness vs the source | 0.068 | 0.382 | 0.314 | 0.112 |
+| control: share of bigrams copied from the source | 0.167 | 0.351 | 0.261 | 0.134 |
+| GPT-4 judge, one sample | 0.425 | 0.426 | 0.484 | 0.425 |
+| GPT-4 judge, mean of 20 (G-Eval) | 0.463 [0.322, 0.587] | 0.418 [0.308, 0.546] | 0.457 [0.287, 0.588] | 0.453 [0.363, 0.528] |
+
+Findings: the judge beats the best overlap metric by 0.26 to 0.36 Kendall on coherence and relevance (Holm p = 0.006). No overlap metric's lead over plain summary length survives resampling the systems, and BLEU never beats length. The offline faithfulness check is statistically tied with GPT-4 on consistency, but it is also tied with the copy rate, so on SummEval it is measuring extractiveness. Twenty judge samples beat one by at most 0.038 Kendall. Holding the 16 systems fixed makes the intervals 2.9 times narrower (median), so many metric-vs-metric differences in the literature hold only for the systems that were tested.
 
 ## Regression gates
 
@@ -635,7 +654,7 @@ gates/            regression gate policies
 baselines/        committed baseline runs the CI gate compares against
 experiments/      write-ups with results.json and the command that produced them
 prompts/          prompt templates
-scripts/          benchmarks, BLEU/ROUGE agreement check, position-bias simulation, RAGTruth baseline, stats calibration,
+scripts/          benchmarks, BLEU/ROUGE agreement check, position-bias simulation, RAGTruth baseline, SummEval correlation, stats calibration,
                   gate simulation, arithmetic dataset generator
 data/samples/
 requirements.lock pinned, hash-checked dependency versions
