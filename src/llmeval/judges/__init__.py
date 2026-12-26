@@ -7,6 +7,7 @@
 
 from .agreement import cohen_kappa, percent_agreement
 from .base import DEFAULT_JUDGE_PARAMS, JudgeCall, JudgeCaller, JudgeError, resolve_judge_client
+from .bias import OrderEffect, order_effect
 from .pairwise import (
     PairwiseItem,
     PairwiseJudge,
@@ -32,6 +33,7 @@ __all__ = [
     "JudgeCaller",
     "JudgeError",
     "JudgeParseError",
+    "OrderEffect",
     "PairwiseItem",
     "PairwiseJudge",
     "PairwiseReply",
@@ -45,6 +47,7 @@ __all__ = [
     "cohen_kappa",
     "extract_json",
     "get_rubric",
+    "order_effect",
     "pair_runs",
     "pairwise_prompt",
     "parse_reply",

@@ -83,3 +83,27 @@ def t_sf(t: float, df: float) -> float:
 
 def t_cdf(t: float, df: float) -> float:
     return 1.0 - t_sf(t, df)
+
+
+def t_ppf(q: float, df: float) -> float:
+    """Quantile of Student's t: the t with P(T <= t) = q. Bisection on `t_cdf`, accurate to about 1e-10."""
+    if not 0.0 < q < 1.0:
+        raise ValueError(f"q must be in (0, 1), got {q}")
+    if df <= 0:
+        raise ValueError("df must be positive")
+    if q == 0.5:
+        return 0.0
+    if q < 0.5:
+        return -t_ppf(1.0 - q, df)
+    lo, hi = 0.0, 1.0
+    while t_cdf(hi, df) < q:  # heavy tails at df near 1 need a wide bracket
+        lo, hi = hi, hi * 2.0
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        if t_cdf(mid, df) < q:
+            lo = mid
+        else:
+            hi = mid
+        if hi - lo < 1e-10 * max(1.0, hi):
+            break
+    return 0.5 * (lo + hi)

@@ -20,6 +20,7 @@ from .forecast import diebold_mariano
 from .paired import SignificanceResult, holm_adjust, paired_bootstrap_ci, paired_differences, paired_permutation_test
 from .power import PowerRow, ci_halfwidth, mde_table, minimum_detectable_effect, required_sample_size
 from .proportion import is_binary, wilson_ci
+from .regression import SlopeResult, fixed_effects_slope
 from .resampled import ResampledMDE, ResampledPower, resampled_mde, resampled_power, resampled_power_curve
 from .summary import metric_intervals
 from .twosample import two_sample_permutation_test
@@ -32,12 +33,14 @@ __all__ = [
     "ResampledMDE",
     "ResampledPower",
     "SignificanceResult",
+    "SlopeResult",
     "bootstrap_ci",
     "bootstrap_stat",
     "ci_halfwidth",
     "compare_correlations",
     "correlate",
     "diebold_mariano",
+    "fixed_effects_slope",
     "holm_adjust",
     "is_binary",
     "level_correlation",
