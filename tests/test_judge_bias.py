@@ -87,6 +87,46 @@ def test_one_order_strata_are_skipped_with_a_warning(caplog):
     assert "only one order" in caplog.text
 
 
+def _clustered(n_clusters: int, per_cluster: int, bias: float, rng: np.random.Generator):
+    """One coin flip per cluster, shared by its rows, and a cluster-level quality (simulated, not real data)."""
+    first_c = rng.random(n_clusters) < 0.5
+    quality = rng.beta(0.5, 0.5, n_clusters)  # strongly varying difficulty, so rows in a cluster are alike
+    cl = np.repeat(np.arange(n_clusters), per_cluster)
+    first = first_c[cl]
+    p = np.clip(quality[cl] + np.where(first, bias / 2, -bias / 2), 0, 1)
+    strata = np.tile(np.arange(per_cluster), n_clusters)  # e.g. one stratum per model
+    return (rng.random(cl.size) < p).astype(float), first, cl, strata
+
+
+def test_cluster_randomized_design_needs_clusters_for_valid_p_values():
+    rng = np.random.default_rng(9)
+    naive = clustered = 0
+    reps = 150
+    for i in range(reps):
+        s, first, cl, strata = _clustered(40, 10, 0.0, rng)
+        naive += order_effect(s, first, strata=strata, n_permutations=300, n_resamples=10, seed=i).p_value < 0.05
+        clustered += order_effect(s, first, strata=strata, clusters=cl, n_permutations=300, n_resamples=10,
+                                  seed=i).p_value < 0.05
+    assert naive / reps > 0.25  # treating 400 rows as 400 coin flips when there were 40
+    assert clustered / reps < 0.1
+
+
+def test_clustered_effect_and_interval():
+    rng = np.random.default_rng(10)
+    s, first, cl, strata = _clustered(400, 10, 0.2, rng)
+    res = order_effect(s, first, strata=strata, clusters=cl, n_permutations=1000, n_resamples=500)
+    row_level = order_effect(s, first, strata=strata, n_permutations=10, n_resamples=500)
+    assert res.ci.contains(0.2) and res.p_value < 0.01
+    assert res.n_units == 400 and res.n == 4000 and res.n_strata == 10
+    assert res.effect == pytest.approx(row_level.effect)  # clusters change the uncertainty, not the estimate
+    assert res.ci.width > 1.5 * row_level.ci.width
+
+
+def test_order_must_be_constant_within_a_cluster():
+    with pytest.raises(ValueError, match="varies within a cluster"):
+        order_effect([0.2, 0.4, 0.6, 0.8], [True, False, True, False], clusters=[1, 1, 2, 2])
+
+
 def test_raises_when_no_stratum_has_both_orders():
     with pytest.raises(ValueError, match="not estimable"):
         order_effect([1.0, 0.0], [True, True])
@@ -106,6 +146,8 @@ def test_rejects_bad_input(scores, first, match):
 def test_rejects_bad_strata_and_counts():
     with pytest.raises(ValueError, match="strata"):
         order_effect([0.1, 0.9], [True, False], strata=["a"])
+    with pytest.raises(ValueError, match="clusters"):
+        order_effect([0.1, 0.9], [True, False], clusters=[1, 2, 3])
     with pytest.raises(ValueError, match="positive"):
         order_effect([0.1, 0.9], [True, False], n_permutations=0)
 

@@ -32,7 +32,8 @@ Most LLM projects get judged by "it looked fine when I tried a few prompts." Tha
 | Regression gates: two explicit rules, run-level checks, power report, CI job with a planted-regression self-test | done |
 | Static HTML report: CIs, per-slice breakdowns with slice-vs-rest tests, worst samples with judge rationales, baseline diff | done |
 | Meta-evaluation: metric-human correlation at summary and system level, two-way bootstrap, paired permutation test | done |
-| Experiments: sample size (done), metric vs human correlation (done), judge bias | days 11 to 13 |
+| Position bias from randomized single-order judge data (`order_effect`), fixed-effects slope with cluster-robust SEs | done |
+| Experiments: sample size, metric vs human correlation, judge position and length bias (GPT-4 Turbo part done; open-judge part in a Colab notebook) | done / pending Colab |
 
 ## Quick start
 
@@ -369,6 +370,21 @@ print(summarize(results))  # wins, ties, win rate, consistency, first-position r
 
 Ranges are over seeds 0, 1, 2. This tests the harness, not a real model; real judge bias is experiment 1.
 
+### Is a real judge biased? (AlpacaEval 2.0, 14,429 GPT-4 Turbo judgments)
+
+`python scripts/judge_bias.py --download` recovers the display order of every AlpacaEval 2.0 judgment from the judge's stored log-probabilities (AlpacaEval randomizes the order but doesn't save it) and treats the coin flip as a randomized experiment. The coin turned out to be flipped once per instruction and reused for all 18 models, so the test re-randomizes and the bootstrap resamples whole instructions (805 units, not 14,429). Full write-up: [experiments/judge_bias](experiments/judge_bias/README.md).
+
+| finding | estimate (95% CI) |
+|---|---|
+| position effect: model win rate when shown first minus when shown second, averaged over 18 models | **-23.2 points** [-26.1, -20.0], p = 0.0001 |
+| per model | from -6.2 (llama-2-7b-chat, win rate 4.9%) to -40.5 (gpt-4o, 51.3%); all 18 significant after Holm |
+| leaderboard change from re-balancing the order exactly 50/50 | at most 0.15 points, no pair reordered |
+| length: win-rate change per doubling of model/reference length, model and instruction fixed effects | **+9.3 points** [+8.2, +10.3] |
+
+The judge prefers the second answer, most strongly for the models closest to the reference. AlpacaEval's randomization is what keeps the leaderboard intact; a fixed order would move every model by about 23 points, and by different amounts. The length result is an association with controls, not an intervention: `notebooks/judge_bias_open_judge.ipynb` runs a padding intervention and human-agreement check with an open judge on Colab.
+
+`order_effect(scores, shown_first, strata=..., clusters=...)` in `llmeval.judges` does this analysis for any judge data with a randomized order, and `fixed_effects_slope` in `llmeval.stats` the length regression.
+
 ## RAG evaluation
 
 `llmeval.rag` scores retrieval-augmented answers at the level of individual claims, so a low score points at the sentence that caused it. Each metric is built from swappable parts, and every part has an LLM version and an offline one:
@@ -617,7 +633,8 @@ src/llmeval/
     twosample.py  two-sample permutation test (slice vs rest), exact or Monte Carlo
     power.py      minimum detectable effect, required sample size, mde_table
     forecast.py   Diebold-Mariano test with the HLN correction
-    distributions.py  normal and Student t without scipy
+    regression.py fixed_effects_slope: OLS slope after absorbing fixed effects, cluster-robust SEs
+    distributions.py  normal and Student t (cdf, quantile) without scipy
     summary.py    metric_intervals(run)
   metrics/
     base.py       Metric interface, MetricInput, Requirement, score and requirement checks
@@ -634,6 +651,7 @@ src/llmeval/
     pointwise.py  PointwiseJudge (a Metric) and PointwiseVerdict
     pairwise.py   PairwiseJudge, order swapping, summarize, pair_runs
     agreement.py  Cohen's kappa (unweighted, linear, quadratic), percent agreement
+    bias.py       order_effect: position bias from randomized single-order judgments, clustered
   rag/
     text.py       sentence splitter, content tokens, number extraction, quote matching
     prompts.py    claim extraction, claim verification, chunk relevance, question generation
@@ -655,7 +673,8 @@ baselines/        committed baseline runs the CI gate compares against
 experiments/      write-ups with results.json and the command that produced them
 prompts/          prompt templates
 scripts/          benchmarks, BLEU/ROUGE agreement check, position-bias simulation, RAGTruth baseline, SummEval correlation, stats calibration,
-                  gate simulation, arithmetic dataset generator
+                  gate simulation, arithmetic dataset generator, AlpacaEval judge bias, open-judge bias run
+notebooks/        Colab notebooks for the runs that need a GPU
 data/samples/
 requirements.lock pinned, hash-checked dependency versions
 .github/workflows/ci.yml
