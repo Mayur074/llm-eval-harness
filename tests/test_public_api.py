@@ -64,8 +64,11 @@ def test_public_functions_have_docstrings_and_annotations(module_name):
 def test_public_classes_have_their_own_docstring(module_name):
     module = importlib.import_module(module_name)
     # pydantic models inherit BaseModel's long docstring, so look at the class's own __doc__
-    undocumented = [name for name in module.__all__
-                    if inspect.isclass(getattr(module, name)) and not getattr(module, name).__dict__.get("__doc__")]
+    # only classes defined in llmeval: on Python 3.10 a typing alias such as MetricFn counts as a class
+    classes = {name: getattr(module, name) for name in module.__all__}
+    undocumented = [name for name, obj in classes.items()
+                    if inspect.isclass(obj) and getattr(obj, "__module__", "").startswith("llmeval")
+                    and not obj.__dict__.get("__doc__")]
     assert undocumented == []
 
 
