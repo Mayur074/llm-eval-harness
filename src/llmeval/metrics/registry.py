@@ -111,4 +111,5 @@ def get_metric(name: str, **kwargs: Any) -> Metric:
 
 
 def list_metrics() -> list[str]:
+    """Names of every registered metric, plugins included, sorted."""
     return default_registry.names()

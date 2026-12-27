@@ -46,6 +46,7 @@ class SignificanceResult(BaseModel):
 
 
 def paired_differences(a: ArrayLike, b: ArrayLike) -> np.ndarray:
+    """b - a per sample, after checking both are 1-D, non-empty, the same length and finite."""
     xa, xb = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
     if xa.ndim != 1 or xa.shape != xb.shape:
         raise ValueError(f"a and b must be 1-D and the same length, got {xa.shape} and {xb.shape}")

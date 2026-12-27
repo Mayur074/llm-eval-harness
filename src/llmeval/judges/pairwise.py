@@ -189,6 +189,7 @@ class PairwiseJudge:
 
 
 def summarize(results: Sequence[PairwiseResult]) -> PairwiseSummary:
+    """Win, loss and tie counts, win rate and order consistency over pairwise results that didn't error."""
     ok = [r for r in results if r.error is None]
     wins_a = sum(r.winner == "a" for r in ok)
     wins_b = sum(r.winner == "b" for r in ok)

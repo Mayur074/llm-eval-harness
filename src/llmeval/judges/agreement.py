@@ -20,6 +20,7 @@ Weights = Literal["linear", "quadratic"] | None
 
 
 def percent_agreement(a: Sequence[Hashable], b: Sequence[Hashable]) -> float:
+    """Share of items where the two raters gave the same label."""
     _check_pair(a, b)
     return sum(x == y for x, y in zip(a, b, strict=True)) / len(a)
 

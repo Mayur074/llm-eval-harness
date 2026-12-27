@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -9,8 +9,23 @@ description = "A small, modular evaluation harness for LLM applications"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "Mayur Sangle" }]
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["llm", "evaluation", "llm-as-judge", "rag", "bootstrap", "statistics"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
 dependencies = ["pydantic>=2.5,<3", "httpx>=0.27,<1", "numpy>=1.24", "pyyaml>=6.0"]
+
+[project.urls]
+Repository = "https://github.com/Mayur074/llm-eval-harness"
+Documentation = "https://github.com/Mayur074/llm-eval-harness/blob/main/docs/API.md"
 
 [project.scripts]
 llmeval = "llmeval.cli:main"
@@ -25,6 +40,9 @@ embeddings = ["sentence-transformers>=3.0"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+llmeval = ["py.typed"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
@@ -32,7 +50,7 @@ pythonpath = ["src"]
 [tool.ruff]
 line-length = 120
 target-version = "py310"
-src = ["src", "tests"]
+src = ["src", "tests", "examples"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]

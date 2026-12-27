@@ -118,6 +118,7 @@ def bleu_from_stats(stats: BleuStats, smooth: bool = True, effective_order: bool
 
 
 def sentence_bleu(hypothesis: str, references: Sequence[str], lowercase: bool = False) -> float:
+    """Smoothed sentence BLEU with 13a tokenization against one or more references, in [0, 1]."""
     return bleu_from_stats(segment_stats(hypothesis, references, lowercase))
 
 

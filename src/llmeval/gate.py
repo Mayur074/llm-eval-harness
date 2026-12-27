@@ -119,6 +119,7 @@ class GatePolicy(BaseModel):
 
 
 def load_policy(path: str | Path) -> GatePolicy:
+    """Read and validate a gate policy YAML file. Unknown keys are errors, so a typo can't disable a rule."""
     path = Path(path)
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))

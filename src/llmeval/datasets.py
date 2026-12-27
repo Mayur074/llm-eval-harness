@@ -94,6 +94,7 @@ def load_csv(path: str | Path) -> list[Sample]:
 
 
 def load_dataset(path: str | Path) -> list[Sample]:
+    """Load samples from a .jsonl/.json or .csv file (see the module docstring for the fields)."""
     suffix = Path(path).suffix.lower()
     if suffix in (".jsonl", ".json"):
         return load_jsonl(path)

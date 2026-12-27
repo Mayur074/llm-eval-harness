@@ -81,6 +81,7 @@ def _extra_blocks(rubric: Rubric, references: tuple[str, ...], context: tuple[st
 
 def pointwise_prompt(rubric: Rubric, question: str, response: str,
                      references: tuple[str, ...] = (), context: tuple[str, ...] = ()) -> str:
+    """The pointwise judge prompt: rubric levels, question and response, plus reference or context if used."""
     return POINTWISE_TEMPLATE.format(
         criterion=rubric.criterion, scale_min=rubric.scale_min, scale_max=rubric.scale_max,
         levels=rubric.render_levels(), question=question, response=response,
@@ -90,6 +91,7 @@ def pointwise_prompt(rubric: Rubric, question: str, response: str,
 
 def pairwise_prompt(rubric: Rubric, question: str, response_a: str, response_b: str,
                     references: tuple[str, ...] = (), context: tuple[str, ...] = ()) -> str:
+    """The pairwise judge prompt for responses A and B, in the order given (the judge swaps the order itself)."""
     return PAIRWISE_TEMPLATE.format(
         criterion=rubric.criterion, question=question, response_a=response_a, response_b=response_b,
         extra_blocks=_extra_blocks(rubric, references, context),
@@ -97,6 +99,7 @@ def pairwise_prompt(rubric: Rubric, question: str, response_a: str, response_b: 
 
 
 def repair_prompt(prompt: str, reply: str, error: str, max_reply_chars: int = 2000) -> str:
+    """Ask the judge to fix a reply that failed validation, showing its reply (truncated) and the error."""
     if len(reply) > max_reply_chars:
         reply = reply[:max_reply_chars] + " [truncated]"
     return REPAIR_TEMPLATE.format(prompt=prompt, reply=reply, error=error)

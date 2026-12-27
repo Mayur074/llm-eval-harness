@@ -46,11 +46,13 @@ def lcs_length(a: Sequence[str], b: Sequence[str]) -> int:
 
 
 def rouge_l(prediction: str, reference: str) -> float:
+    """ROUGE-L F-measure from the longest common subsequence of tokens."""
     pred, ref = rouge_tokenize(prediction), rouge_tokenize(reference)
     return _f_measure(lcs_length(pred, ref), len(pred), len(ref))
 
 
 def rouge_n(prediction: str, reference: str, n: int) -> float:
+    """ROUGE-N F-measure from clipped n-gram overlap."""
     if n < 1:
         raise ValueError(f"n must be >= 1, got {n}")
     pred, ref = rouge_tokenize(prediction), rouge_tokenize(reference)

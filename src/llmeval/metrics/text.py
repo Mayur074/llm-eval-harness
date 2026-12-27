@@ -16,6 +16,7 @@ _PUNCT = set(string.punctuation)
 
 
 def normalize(text: str) -> str:
+    """SQuAD normalization: lowercase, drop punctuation and articles, collapse whitespace."""
     text = text.lower()
     text = "".join(ch for ch in text if ch not in _PUNCT)
     text = _ARTICLES.sub(" ", text)
@@ -23,10 +24,12 @@ def normalize(text: str) -> str:
 
 
 def exact_match(prediction: str, reference: str) -> float:
+    """1.0 if the normalized strings are equal, else 0.0."""
     return float(normalize(prediction) == normalize(reference))
 
 
 def token_f1(prediction: str, reference: str) -> float:
+    """F1 over the multiset of normalized tokens, as in the SQuAD evaluation script."""
     pred_tokens = normalize(prediction).split()
     ref_tokens = normalize(reference).split()
     if not pred_tokens or not ref_tokens:

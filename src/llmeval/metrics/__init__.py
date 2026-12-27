@@ -44,10 +44,12 @@ MetricFn = Callable[[str, list[str]], float]
 
 
 def em(prediction: str, references: list[str]) -> float:
+    """Exact match after SQuAD normalization, best over the references."""
     return best_over_references(exact_match, prediction, references)
 
 
 def f1(prediction: str, references: list[str]) -> float:
+    """SQuAD token F1, best over the references."""
     return best_over_references(token_f1, prediction, references)
 
 

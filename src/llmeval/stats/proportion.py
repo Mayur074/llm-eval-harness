@@ -22,6 +22,7 @@ from .distributions import normal_ppf
 
 
 def wilson_ci(successes: int, n: int, *, confidence: float = 0.95) -> Interval:
+    """Wilson score interval for a proportion; unlike the normal interval it stays in [0, 1], also at 0/n and n/n."""
     if n < 1:
         raise ValueError(f"n must be positive, got {n}")
     if not 0 <= successes <= n:
@@ -41,5 +42,6 @@ def wilson_ci(successes: int, n: int, *, confidence: float = 0.95) -> Interval:
 
 
 def is_binary(values: ArrayLike) -> bool:
+    """True when every value is exactly 0 or 1 (and there is at least one)."""
     x = np.asarray(values, dtype=float)
     return x.size > 0 and bool(np.all((x == 0.0) | (x == 1.0)))

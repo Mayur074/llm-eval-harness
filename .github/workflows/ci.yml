@@ -14,7 +14,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install "ruff>=0.6"
-      - run: ruff check src tests scripts
+      - run: ruff check src tests scripts examples
 
   test:
     runs-on: ubuntu-latest
@@ -46,8 +46,31 @@ jobs:
       - run: llmeval run configs/capitals_mock.yaml --output-dir /tmp/runs
       - run: llmeval run configs/capitals_judge_mock.yaml --output-dir /tmp/runs
       - run: llmeval run configs/rag_mock.yaml --output-dir /tmp/runs
+      - run: llmeval score configs/capitals_external.yaml --predictions data/samples/capitals_predictions.jsonl --output-dir /tmp/runs
+      - run: python examples/score_agent_outputs.py
       - name: Build a report for every run
         run: for d in /tmp/runs/*/; do llmeval report "$d"; done
+
+  # Build the wheel and sdist, check the metadata, and install the wheel into a clean venv
+  # outside the checkout, so a missing module or package-data file can't hide behind the source tree.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build twine
+      - run: python -m build
+      - run: twine check --strict dist/*
+      - name: Install the wheel in a clean venv and use it
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/venv/bin/python" -c "import llmeval, llmeval.stats, llmeval.judges, llmeval.rag, llmeval.report; print(llmeval.__version__)"
+          "$RUNNER_TEMP/venv/bin/llmeval" score "$GITHUB_WORKSPACE/configs/capitals_external.yaml" \
+            --predictions "$GITHUB_WORKSPACE/data/samples/capitals_predictions.jsonl" --output-dir runs
 
   # Regression gate: rerun the offline eval suite and compare it with the committed baseline.
   # A drop the policy calls significant fails the PR; the result table goes to the job summary.

@@ -97,6 +97,7 @@ def _free_path(path: Path) -> Path:
 
 
 def load_run(run_dir: str | Path) -> RunRecord:
+    """Read a run directory written by `save_run` back into a RunRecord."""
     run_dir = Path(run_dir)
     if not run_dir.is_dir():
         raise RunStoreError(f"run directory not found: {run_dir}")
