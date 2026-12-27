@@ -37,6 +37,8 @@ class UnknownMetricError(KeyError):
 
 
 class MetricRegistry:
+    """Name -> metric factory, with lazy discovery of plugins from the `llmeval.metrics` entry-point group."""
+
     def __init__(self, entry_point_group: str | None = ENTRY_POINT_GROUP) -> None:
         self._factories: dict[str, MetricFactory] = {}
         self._group = entry_point_group

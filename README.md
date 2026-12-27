@@ -1,8 +1,8 @@
 # llm-eval-harness
 
-A small, modular evaluation harness for LLM applications. You point it at a dataset and a model, and it gives you per-sample scores and aggregate metrics you can track over time.
+A small, modular evaluation harness for LLM applications. You point it at a dataset and a model (or at outputs your own system already produced), and it gives you per-sample scores, aggregate metrics with confidence intervals, paired comparisons between runs, and a regression gate for CI.
 
-I'm building it in public over two weeks. The plan is in [ROADMAP.md](ROADMAP.md), and daily notes are in [PROGRESS.md](PROGRESS.md).
+Built over two weeks in December 2026. The plan is in [ROADMAP.md](ROADMAP.md), daily notes in [PROGRESS.md](PROGRESS.md), the design and its tradeoffs in [docs/DESIGN.md](docs/DESIGN.md), and the public API in [docs/API.md](docs/API.md).
 
 ## Why
 
@@ -12,6 +12,38 @@ Most LLM projects get judged by "it looked fine when I tried a few prompts." Tha
 - run any model behind one interface
 - score with lexical metrics, embedding similarity, LLM-as-judge and RAG metrics
 - compare runs with confidence intervals and paired significance tests, and catch regressions before they ship
+
+## Results
+
+Three experiments on public data with human labels or published judge outputs. Every number is from a script in `scripts/` that downloads pinned, checksummed data and writes `results.json`; each write-up gives the command, hardware, seed and runtime.
+
+| question | data | finding |
+|---|---|---|
+| [Is the judge biased?](experiments/judge_bias/README.md) | AlpacaEval 2.0, 14,429 GPT-4 Turbo judgments, display order recovered from log-probabilities | The judge favours the answer it reads second: position effect -23.2 win-rate points [-26.1, -20.0], cluster-randomized test over 805 instructions, p at its floor of 0.0001. All 18 models are affected (-6.2 to -40.5 points). It doesn't move the leaderboard (at most 0.15 points) only because AlpacaEval randomizes the order. Answer length: +9.3 points per doubling [+8.2, +10.3] with model and instruction fixed effects (observational). |
+| [Do the metrics agree with people?](experiments/summeval_metric_correlation/README.md) | SummEval, 1,600 summaries, expert ratings on 4 dimensions | Summary-level Kendall tau: GPT-4 judge 0.42 to 0.46, best overlap metric (ROUGE) 0.09 to 0.19, BLEU 0.03 to 0.10. Several overlap metrics can't be told apart from counting words once systems are resampled. The offline faithfulness check ties GPT-4 on consistency (0.382 vs 0.418) but also ties a plain copy-rate control (0.351): it measures extractiveness. |
+| [How many samples do you need?](experiments/sample_size_power/README.md) | AlpacaEval 2.0, 18 models, 153 pairs on 805 instructions | Smallest gap detectable with 80% power: 11.0 win-rate points at n = 100, 7.8 at 200, 3.9 at 805 (judge probability). Hard verdicts need 1.48 times as many prompts as the judge's probability; unpaired comparison wastes a factor of 1.79. The normal formula is fine for continuous scores and optimistic for hard verdicts at n of 100 or less. |
+
+Supporting measurements: the [offline faithfulness check on RAGTruth](experiments/ragtruth_lexical_baseline/README.md) (catches 77% of hallucinated sentences, precision 0.14, answer AUROC 0.681, below the 0.729 of answer length alone), [CI coverage and test size by simulation](experiments/stats_calibration/README.md), and the [gate's error rates](experiments/gate_operating_characteristics/README.md).
+
+What is not done: the open-judge half of experiment 1 (Qwen2.5-1.5B on MT-Bench human judgments, a padding intervention for length, kappa against experts) is in `notebooks/judge_bias_open_judge.ipynb` and needs a Colab GPU run. Neural metrics for experiment 2 (sentence encoder, BERTScore) aren't written yet, since Hugging Face isn't reachable from where this was built. No numbers are reported for either.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  CFG[YAML config] --> RUN[run_from_config]
+  DS[dataset JSONL/CSV] --> RUN
+  RUN --> CL["model client<br/>cache, retry, rate limit"]
+  EXT[outputs from an agent<br/>or a Colab run] --> SC[score_outputs]
+  CL --> SCORE[metrics: lexical, embedding,<br/>LLM judge, RAG]
+  SC --> SCORE
+  SCORE --> REC[(run directory<br/>config, manifest, samples)]
+  REC --> CMP[compare: paired CIs, p-values]
+  REC --> GATE[gate: CI pass/fail]
+  REC --> REP[HTML report]
+```
+
+`llmeval.stats` (bootstrap, Wilson, permutation tests, power, correlation, Diebold-Mariano) sits underneath compare, gate and report, needs only numpy, and is imported directly by the other projects. More in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Status
 
@@ -34,6 +66,9 @@ Most LLM projects get judged by "it looked fine when I tried a few prompts." Tha
 | Meta-evaluation: metric-human correlation at summary and system level, two-way bootstrap, paired permutation test | done |
 | Position bias from randomized single-order judge data (`order_effect`), fixed-effects slope with cluster-robust SEs | done |
 | Experiments: sample size, metric vs human correlation, judge position and length bias (GPT-4 Turbo part done; open-judge part in a Colab notebook) | done / pending Colab |
+| Scoring outputs made elsewhere (`score_outputs`, `llmeval score`), with the predictions file's hash in the manifest | done |
+| Packaging: typed (`py.typed`), wheel built and installed in a clean venv in CI, public API pinned by tests, runnable examples | done |
+| Docs: [DESIGN.md](docs/DESIGN.md), [API.md](docs/API.md) | done |
 
 ## Quick start
 
@@ -44,6 +79,8 @@ pip install -e ".[dev]"
 pytest
 llmeval run configs/capitals_mock.yaml
 ```
+
+From another project: `pip install "llmeval @ git+https://github.com/Mayur074/llm-eval-harness"`.
 
 For the exact versions CI tests against (hash-checked):
 
@@ -221,6 +258,38 @@ Against a simulated server that allows 20 requests/s and answers 429 above that 
 | client limiter (95% of the limit) + retries | 10.3 to 10.5 | 0 | 0 | 0 | 1732 to 1746 |
 
 Relying on retries alone looks faster, but only because about 30% of the samples gave up after four 429s and finished early. Those samples score 0, so the run's metrics would be wrong. With the limiter, every sample completes at the allowed rate.
+
+## Scoring outputs made elsewhere
+
+An agent loop, a fine-tuned model generating on a Colab GPU, or another team's system often produces its outputs itself. Write them as JSONL, one line per sample, and score them with the same metrics, statistics and gates:
+
+```bash
+llmeval score configs/capitals_external.yaml --predictions data/samples/capitals_predictions.jsonl
+```
+```
+run capitals-external-20261227T124601Z-d2199e46: 8 samples, 1 errors, 0 cached, 0.01s
+                 mean  95% CI (n=8; Wilson for 0/1 metrics, else bootstrap)
+  exact_match  0.5000  [0.2152, 0.7848]
+  f1           0.5417  [0.2500, 0.8750]
+  rouge_l      0.5357  [0.2321, 0.8750]
+  8 model calls, concurrency 1, 0 retries
+  latency (model): p50 2200.0 ms, p95 2950.0 ms, max 3100.0 ms over 7 calls
+  tokens: 3673 in, 353 out
+```
+
+The predictions file in that example is a hand-written synthetic fixture. Each line is `{"id": ..., "output": ...}`, optionally with `error`, `latency_s`, `input_tokens`, `output_tokens`. A line with an `error` scores 0, like a failed model call. A sample with no line is an error unless you pass `--missing zero`, which scores it 0, so a system can't raise its score by skipping hard questions. Ids that aren't in the dataset are an error. The config's `model.spec` names the system (`external:<name>`, or a real spec if the model ran on another machine), and the run manifest records the predictions file's sha256.
+
+From Python:
+
+```python
+from llmeval import load_dataset, score_outputs
+
+samples = load_dataset("data/samples/capitals.jsonl")
+result = score_outputs(samples, {"cap-1": "Paris", "cap-2": "Tokyo", ...}, ["exact_match", "f1"],
+                       model_name="external:my-agent")
+```
+
+`examples/score_agent_outputs.py` scores two simulated agents and compares them with a paired bootstrap CI, a sign-flip test and a gate check.
 
 ## Using a real model from Python
 
@@ -577,6 +646,8 @@ Model outputs and judge text are untrusted, so everything is escaped and the pag
 
 ## Design notes
 
+The reasoning behind each choice, with the alternatives, is in [docs/DESIGN.md](docs/DESIGN.md). The short version:
+
 - **Best-of-references scoring.** If a sample lists several valid answers, it gets the score of its best match, the same way the SQuAD evaluation script does it.
 - **Errors count as zeros.** If a model call fails, the error is recorded on that sample and it scores 0. A failure should lower the average, not disappear from it.
 - **Offline tests.** `MockClient` returns canned answers and the API clients are tested against `httpx.MockTransport`, so the whole suite runs without API keys or network access.
@@ -617,12 +688,13 @@ src/llmeval/
   usage.py        Pricing, LatencySummary, RunStats: latency percentiles, tokens, cost
   config.py       RunConfig (YAML, validated), --set overrides, template checks, config hash
   manifest.py     RunManifest, git info, package versions, seeding, hashing
-  experiment.py   run_from_config(), plan_run() for dry runs, seeded subset selection
+  experiment.py   run_from_config(), score_from_config(), plan_run() for dry runs, seeded subset selection
+  outputs.py      score_outputs(), load_predictions(): score outputs made outside the harness
   store.py        save_run/load_run: one plain-text directory per run, written atomically
   index.py        RunIndex: SQLite index over saved runs, rebuildable from the directories
   compare.py      paired comparison of two runs (CIs, p-values, Holm), power analysis from pilot runs
   gate.py         GatePolicy, gate_runs/gate_scores: pass or fail a candidate run against a baseline
-  cli.py          llmeval run | compare | gate | power | report | runs | metrics
+  cli.py          llmeval run | score | compare | gate | power | report | runs | metrics
   report/
     build.py      build_report(): Report model, CIs, slices with slice-vs-rest tests, worst samples, drops
     html.py       render_html(): one self-contained HTML file, escaped, CSP-pinned script
@@ -667,7 +739,9 @@ src/llmeval/
     openai_client.py, anthropic_client.py, hf_client.py
     factory.py    make_client("provider:model")
 tests/
-configs/          example run configs (mock, mock judge, offline RAG, simulated CI suite, OpenAI, local Qwen)
+docs/             DESIGN.md (architecture and tradeoffs), API.md (public API reference)
+examples/         runnable examples: scoring agent outputs, a custom metric with an HTML report
+configs/          example run configs (mock, mock judge, offline RAG, simulated CI suite, external outputs, OpenAI, local Qwen)
 gates/            regression gate policies
 baselines/        committed baseline runs the CI gate compares against
 experiments/      write-ups with results.json and the command that produced them
@@ -682,4 +756,4 @@ requirements.lock pinned, hash-checked dependency versions
 
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE).

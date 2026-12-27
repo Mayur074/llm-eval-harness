@@ -30,6 +30,8 @@ from .paired import Alternative
 
 
 class PowerRow(BaseModel):
+    """Minimum detectable effect and CI half-width at one sample size."""
+
     model_config = ConfigDict(frozen=True)
 
     n: int

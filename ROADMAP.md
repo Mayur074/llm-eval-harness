@@ -19,7 +19,7 @@ Every day ends with working code, passing tests, and a note in [PROGRESS.md](PRO
 | 9 | Regression gates: compare a run to a baseline and fail when a metric drops beyond its CI; GitHub Actions workflow running a small eval suite on every PR. Built as two explicit rules (`no_significant_drop` and `non_inferior`) with a power report, a 200-sample simulated suite (the 8-sample capitals set can't detect even a drop from 50% to 0%), a planted-regression self-test in CI, and a simulation of both rules' error rates **Done 2026-12-22** |
 | 10 | Static HTML report: aggregate table with CIs, per-slice breakdowns (by metadata tag), worst-sample drill-down, judge rationales. Added: slice-vs-rest permutation tests with Holm correction, a baseline diff with the biggest per-sample drops, a CSP-locked self-contained file, and the report as a CI artifact **Done 2026-12-23** |
 | 11 to 13 | Experiments (below). Day 11 (2026-12-24): resampled power and MDE in `llmeval.stats`, and experiment 3 on real AlpacaEval 2.0 judge scores (18 models, 153 pairs) **Done 2026-12-24**. Day 12 (2026-12-25): `llmeval.stats.correlation` (meta-evaluation statistics) and experiment 2 on SummEval **Done 2026-12-25**. Day 13 (2026-12-26): `order_effect`, `fixed_effects_slope` and experiment 1 on 14,429 real GPT-4 Turbo judgments; the open-judge run is a Colab notebook **Done 2026-12-26** |
-| 14 | Design doc (`docs/DESIGN.md`), API docs, examples, packaging, cleanup, README results section |
+| 14 | Design doc (`docs/DESIGN.md`), API docs, examples, packaging, cleanup, README results section. Added: `score_outputs` / `llmeval score` for outputs made outside the harness (what the agent and fine-tuning projects need), public API tests, a wheel check in CI **Done 2026-12-27** |
 
 **Calendar from here** (day 6 landed two days late, and the project ends 2026-12-27): day 8 on Dec 21, day 9 on Dec 22, day 10 on Dec 23, experiments on Dec 24 to 26, day 14 on Dec 27. To fit, the experiments run on public datasets with human labels that can be downloaded from GitHub, and the judge-model runs go to a Colab notebook if no API key is available. Order after day 11: experiment 2 on Dec 25 (SummEval expert ratings, from the G-Eval repository on GitHub, for the offline metrics), experiment 1 on Dec 26 (judge position and verbosity bias; the model runs go in a Colab notebook).
 
@@ -33,6 +33,13 @@ Each one runs end to end with the harness and reports real numbers, not projecti
 
 Models: small open models that run on CPU or free Colab (for example Qwen2.5-0.5B/1.5B-Instruct), so anyone can reproduce the results without paid API keys. API backends are supported but optional.
 
+## Still open after the two weeks
+
+- Experiment 1, part 2: `notebooks/judge_bias_open_judge.ipynb` on a free Colab T4. The script is tested offline; no numbers until it runs.
+- Neural metrics for experiment 2 (a sentence encoder, BERTScore, a small open judge on SummEval). Not written yet: they need Hugging Face downloads, so they belong in a Colab notebook.
+- The LLM claim verifier on the RAGTruth test split, compared with the lexical baseline on the same answers (needs an API key or a Colab judge).
+- Label-swapped judge prompts to separate position bias from a preference for the label token.
+
 ## Used by the next projects
 
-`multi-agent-system` and `llm-finetuning-lab` will import this harness to score agents and fine-tuned models, so the public API (`run_eval`, metrics, judges, `compare`) is treated as stable from day 4 on.
+`multi-agent-system` and `llm-finetuning-lab` will import this harness to score agents and fine-tuned models, so the public API (`run_eval`, `score_outputs`, metrics, judges, `compare`, gates, `llmeval.stats`) is treated as stable from day 4 on. `tests/test_public_api.py` pins the names they use, and [docs/API.md](docs/API.md) documents them.

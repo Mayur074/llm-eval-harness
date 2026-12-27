@@ -41,6 +41,8 @@ Outcome = Literal["a", "b", "tie"]
 
 
 class PairwiseReply(BaseModel):
+    """What a pairwise judge must return. Reasoning comes before the verdict, as in the pointwise schema."""
+
     model_config = ConfigDict(extra="ignore")
 
     reasoning: str = Field(min_length=1)
@@ -85,6 +87,8 @@ class PairwiseVerdict(BaseModel):
 
 
 class PairwiseResult(BaseModel):
+    """The outcome for one pair after order handling; with order="both", an inconsistent pair is a tie."""
+
     sample_id: str
     winner: Outcome | None = None  # None when the judge failed
     consistent: bool | None = None  # only set for order="both"
@@ -120,6 +124,8 @@ def _coin(seed: int, sample_id: str) -> bool:
 
 
 class PairwiseJudge:
+    """Compares two responses to the same input; `order` decides how position bias is handled."""
+
     def __init__(
         self,
         model: str | ModelClient,

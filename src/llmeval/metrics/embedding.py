@@ -31,6 +31,8 @@ DEFAULT_ST_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 @runtime_checkable
 class Embedder(Protocol):
+    """Anything that turns a batch of texts into one vector per text (hashing, sentence-transformers, your own)."""
+
     name: str
 
     def embed(self, texts: Sequence[str]) -> np.ndarray:

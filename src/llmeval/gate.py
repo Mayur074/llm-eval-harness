@@ -159,6 +159,8 @@ class MetricCheck(BaseModel):
 
 
 class GateResult(BaseModel):
+    """Outcome of a gate: pass or fail, the per-metric checks, and run-level failures and warnings."""
+
     baseline: str
     candidate: str
     passed: bool

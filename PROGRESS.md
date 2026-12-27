@@ -415,3 +415,34 @@
 - Leaderboard: re-balancing the order to exactly 50/50 moves each win rate by at most 0.15 points and reorders no pair. Always-first vs always-second rankings: Kendall 0.88, up to 3 places apart.
 - Length (win-rate points per doubling of model/reference length): +12.3 [+10.8, +13.8] raw, +10.5 [+8.9, +12.1] with model fixed effects, +9.3 [+8.2, +10.3] with model and instruction fixed effects (cluster-robust by instruction). Positive in all five source datasets.
 - Part 2 (open judge, padding intervention, kappa vs MT-Bench experts) has no numbers yet; it needs the Colab run.
+
+## Day 14 (2026-12-27): scoring external outputs, packaging, design and API docs
+
+**Built**
+- `llmeval.outputs`: `score_outputs(samples, predictions, metrics)` scores outputs that were produced outside the harness (an agent loop, a fine-tuned model on Colab) and returns the same `RunResult` as `run_eval`, so saving, `compare`, `gate` and `report` work unchanged. `load_predictions` reads a JSONL of `{"id", "output"}` rows (aliases `sample_id`, `prediction`, `response`; optional `error`, `latency_s`, token counts) and names the file and line on every problem. Rules: a row with `error` scores 0; a sample with no row raises, or scores 0 with `on_missing="zero"`; ids not in the dataset raise; duplicate ids raise. Latency and token stats are filled in when the rows carry them, throughput only when the wall time is known.
+- `score_from_config` and `llmeval score CONFIG --predictions FILE [--missing zero]`: same dataset selection and metrics as `llmeval run`, and the manifest gets a new optional `predictions` block (absolute path, sha256, rows, missing count). Old runs still load. A new `external:<name>` spec names a system with no client; `llmeval run` on it exits 2 and says to use `score`.
+- `runner.assemble_result`, factored out of `run_eval`, so both paths build results the same way.
+- Packaging: `py.typed`, an MIT `LICENSE` file, SPDX license metadata (`license = "MIT"`, setuptools 77+), classifiers and project URLs. A new CI job builds the wheel and sdist, runs `twine check --strict`, installs the wheel into a clean venv outside the checkout and runs `llmeval score` from it.
+- `tests/test_public_api.py`: pins the names multi-agent-system and llm-finetuning-lab will import, checks every `__all__` is sorted and resolvable, every exported function has a docstring and a return type, every exported class has its own docstring, `__version__` matches the installed metadata, and `py.typed` ships.
+- `examples/score_agent_outputs.py` (two simulated agents scored from their outputs, Wilson CIs, paired bootstrap CI, sign-flip test, gate check) and `examples/custom_metric_and_report.py` (a class metric and a function metric registered by name, used from a config override, HTML report). Both are run by `tests/test_examples.py` and the CI smoke job, and ruff now lints `examples/`.
+- `docs/DESIGN.md` (goals, layer diagram, every major decision with the alternative and why it lost, known limitations) and `docs/API.md` (the public API by package, the predictions file format, error classes and exit codes, the stability policy).
+- README: a results section with the three experiments' headline numbers up front, an architecture diagram, a section on `llmeval score`, and the design notes now point to DESIGN.md.
+- The CLI exits cleanly when its output is piped into something that closes early (`llmeval score ... | head -1` printed a `BrokenPipeError` traceback after the run had already been saved).
+- Tests went from 760 to 820.
+
+**Learned**
+- The public API test found 20 exported functions and 23 exported classes with no docstring of their own, including `load_dataset`, `load_run`, `wilson_ci` and `PointwiseJudge`. The pydantic models were the sneaky part: `inspect.getdoc` returns `BaseModel`'s long inherited docstring for them, so a naive check passes. The test reads the class's own `__dict__["__doc__"]` instead.
+- `python -m build` printed a deprecation warning that becomes a hard failure in setuptools after 2027-02-18: `license = { text = "MIT" }` (a TOML table) and the `License ::` classifier are deprecated in favour of an SPDX string plus `license-files`. Fixed now rather than finding out from a broken CI run in February. The wheel now carries `licenses/LICENSE` in its metadata.
+- I first tested the broken-pipe fix with `| head -1` and the test passed without the fix too: 8 lines of output fit in the pipe buffer, so the writer never saw a closed pipe. Piping into `true` (which exits without reading, long before Python starts) makes every write hit a closed pipe; that version fails without the fix and passes with it.
+- Choosing how other systems hand over their outputs was the main design question. A "replay" model client keyed by prompt would have fitted the existing `run_eval` path with less code, but it would force an agent framework to reproduce llmeval's exact prompt strings. Keying on sample id and scoring directly is less coupled, and splitting generation from scoring made the whole module about 200 lines.
+- In the agent example I first used Python's `hash()` to decide which samples fail. String hashing is randomized per process (`PYTHONHASHSEED`), so the example printed different numbers on every run. It uses `zlib.crc32` now, and two runs with different hash seeds give byte-identical output.
+
+**Tools added**
+- `build` and `twine` (CI only, not dependencies): build the sdist and wheel and validate their metadata the way PyPI would.
+- No new runtime dependencies. The core install is still pydantic, httpx, numpy and PyYAML (13 packages in a clean venv with their own dependencies, plus llmeval and pip).
+
+**Numbers** (2 vCPUs, Intel Xeon, Python 3.13.18)
+- Test suite: 820 passed in 14.1 s (three runs: 14.06 to 14.11 s). Ruff clean on `src`, `tests`, `scripts`, `examples`.
+- Wheel 177 KB, sdist 267 KB; installing the wheel into a fresh venv took 1.5 s and pulled 13 packages besides llmeval.
+- `llmeval score` on the 8-row synthetic fixture: exact match 0.500 [0.215, 0.785], one errored row scored 0, latency p50 2.2 s and 3,673 input tokens read from the rows (the fixture's own numbers, not a measurement).
+- No model was called today. The open-judge run (experiment 1, part 2) is still waiting for Colab.

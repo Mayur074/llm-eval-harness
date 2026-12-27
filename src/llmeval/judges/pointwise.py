@@ -53,6 +53,8 @@ class PointwiseReply(BaseModel):
 
 
 class PointwiseVerdict(BaseModel):
+    """One judged sample: raw and normalized score, the judge's reasoning, repairs and tokens."""
+
     sample_id: str
     score: int | None = None  # raw score on the rubric's scale
     normalized: float = 0.0
@@ -71,6 +73,8 @@ class PointwiseVerdict(BaseModel):
 
 
 class PointwiseJudge(Metric):
+    """Scores one response on a rubric with an LLM judge. A regular Metric, registered as `judge`."""
+
     name = "judge"
 
     def __init__(

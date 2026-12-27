@@ -130,6 +130,8 @@ class MetricConfig(BaseModel):
 
 
 class RunConfig(BaseModel):
+    """One evaluation run as written in YAML: model, dataset, metrics, prompt and seed. See the module docstring."""
+
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]*$", max_length=80)

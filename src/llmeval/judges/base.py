@@ -70,6 +70,8 @@ def resolve_judge_client(model: str | ModelClient, *, cache: str | Path | None =
 
 
 class JudgeCaller:
+    """Asks a judge model, validates the reply against a schema, and sends one repair prompt on failure."""
+
     def __init__(self, client: ModelClient, params: GenerationParams | None = None, max_repairs: int = 1) -> None:
         if max_repairs < 0:
             raise ValueError(f"max_repairs must be >= 0, got {max_repairs}")

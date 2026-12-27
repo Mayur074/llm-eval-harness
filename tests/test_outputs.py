@@ -1,6 +1,8 @@
 """Scoring outputs made outside the harness: score_outputs, load_predictions, llmeval score."""
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -226,3 +228,14 @@ def test_cli_score_missing_predictions(tmp_path, capsys):
 def test_cli_run_refuses_an_external_config(capsys):
     assert main(["run", str(CONFIG)]) == EXIT_USAGE
     assert "llmeval score" in capsys.readouterr().err
+
+
+def test_cli_output_into_a_closed_pipe_exits_quietly(tmp_path):
+    # `true` exits without reading, long before the CLI has started, so every write hits a closed pipe
+    # (what `llmeval score ... | head -1` does once head has its line).
+    cmd = (f'"{sys.executable}" -m llmeval score "{CONFIG}" --predictions "{PREDICTIONS}" '
+           f'--output-dir "{tmp_path}" | true; echo "exit=${{PIPESTATUS[0]}}" >&2')
+    done = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, timeout=60)
+    assert "Traceback" not in done.stderr and "BrokenPipeError" not in done.stderr
+    assert "exit=0" in done.stderr
+    assert len([p for p in tmp_path.iterdir() if p.is_dir()]) == 1  # the run was still saved

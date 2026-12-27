@@ -63,6 +63,8 @@ def rouge_n(prediction: str, reference: str, n: int) -> float:
 
 
 class RougeLMetric(Metric):
+    """ROUGE-L F-measure, best over the references."""
+
     name = "rouge_l"
 
     def score(self, item: MetricInput) -> float:
@@ -70,6 +72,8 @@ class RougeLMetric(Metric):
 
 
 class RougeNMetric(Metric):
+    """ROUGE-N F-measure for a given n, best over the references."""
+
     def __init__(self, n: int = 1) -> None:
         if n < 1:
             raise ValueError(f"n must be >= 1, got {n}")

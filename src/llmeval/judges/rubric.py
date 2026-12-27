@@ -14,6 +14,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class Rubric(BaseModel):
+    """A judging criterion with an anchor description for every level of its scale (no level can be skipped)."""
+
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     name: str = Field(min_length=1)

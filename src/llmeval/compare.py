@@ -59,6 +59,8 @@ class MetricDelta(BaseModel):
 
 
 class Comparison(BaseModel):
+    """Paired comparison of run B against baseline run A, per metric, on the samples both runs share."""
+
     run_a: str
     run_b: str
     model_a: str

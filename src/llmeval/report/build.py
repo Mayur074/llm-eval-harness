@@ -44,6 +44,8 @@ class ReportError(ValueError):
 
 
 class MetricSummary(BaseModel):
+    """A metric's mean over the run with its confidence interval."""
+
     name: str
     mean: float
     ci: Interval | None = None
@@ -51,6 +53,8 @@ class MetricSummary(BaseModel):
 
 
 class SliceMetric(BaseModel):
+    """One metric within one slice level, tested against the rest of the run."""
+
     metric: str
     mean: float
     ci: Interval | None = None
@@ -60,6 +64,8 @@ class SliceMetric(BaseModel):
 
 
 class SliceLevel(BaseModel):
+    """One value of a slice key (for example op=add) and its metrics."""
+
     level: str
     n: int
     n_errors: int
@@ -67,6 +73,8 @@ class SliceLevel(BaseModel):
 
 
 class SliceGroup(BaseModel):
+    """All levels of one slice key."""
+
     key: str
     levels: list[SliceLevel]
 
@@ -97,6 +105,8 @@ class RankedSamples(BaseModel):
 
 
 class Report(BaseModel):
+    """Everything the HTML report shows, as data. `render_html` turns it into a page; `--json` writes it as is."""
+
     title: str
     llmeval_version: str
     manifest: RunManifest

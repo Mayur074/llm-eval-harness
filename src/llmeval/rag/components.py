@@ -56,6 +56,8 @@ class Usage(BaseModel):
 
 
 class ClaimVerdict(BaseModel):
+    """One claim checked against the context: label, reasoning, evidence quote and whether the quote was found."""
+
     claim: str
     label: Label
     reasoning: str = ""
@@ -68,6 +70,8 @@ class ClaimVerdict(BaseModel):
 
 
 class ClaimExtractor(Protocol):
+    """Splits a text into claims. LLM and sentence-splitting versions exist."""
+
     name: str
 
     def extract(self, question: str, text: str) -> tuple[list[str], Usage]: ...
@@ -136,6 +140,8 @@ class LLMClaimExtractor:
 
 
 class ClaimVerifier(Protocol):
+    """Labels each claim supported, contradicted or not_found against the context."""
+
     name: str
 
     def verify(self, claims: Sequence[str], context: Sequence[str]) -> tuple[list[ClaimVerdict], Usage]: ...

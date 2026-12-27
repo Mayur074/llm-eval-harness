@@ -60,6 +60,15 @@ def test_public_functions_have_docstrings_and_annotations(module_name):
         assert sig.return_annotation is not inspect.Signature.empty, f"{module_name}.{name} has no return type"
 
 
+@pytest.mark.parametrize("module_name", PUBLIC_MODULES)
+def test_public_classes_have_their_own_docstring(module_name):
+    module = importlib.import_module(module_name)
+    # pydantic models inherit BaseModel's long docstring, so look at the class's own __doc__
+    undocumented = [name for name in module.__all__
+                    if inspect.isclass(getattr(module, name)) and not getattr(module, name).__dict__.get("__doc__")]
+    assert undocumented == []
+
+
 def test_version_matches_the_installed_package():
     assert llmeval.__version__ == version("llmeval")
 
