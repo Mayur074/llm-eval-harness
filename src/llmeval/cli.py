@@ -1,6 +1,7 @@
 """Command line interface.
 
     llmeval run CONFIG [--set key=value ...] [--output-dir DIR] [--dry-run]
+    llmeval score CONFIG --predictions FILE [--missing error|zero] [--set key=value ...] [--output-dir DIR]
     llmeval compare RUN_A RUN_B [--confidence C] [--n-resamples N] [--seed S] [--json]
     llmeval gate BASELINE CANDIDATE --policy POLICY [--json] [--summary-file FILE]
     llmeval power RUN_A [RUN_B] [--sizes 50 200 1000] [--alpha A] [--power P] [--resample TRIALS] [--json]
@@ -10,7 +11,7 @@
 
 Exit codes: 0 success, 1 the run or comparison failed, 2 bad config or arguments,
 3 a regression gate failed (so CI can tell "worse" from "broken").
-argparse keeps the CLI dependency-free; there are only seven commands.
+argparse keeps the CLI dependency-free; there are only eight commands.
 """
 
 from __future__ import annotations
@@ -26,12 +27,13 @@ from . import __version__
 from .compare import compare_runs, format_comparison, format_power, power_analysis
 from .config import RunConfigError, load_config
 from .datasets import DatasetError
-from .experiment import plan_run, run_from_config
+from .experiment import RunRecord, plan_run, run_from_config, score_from_config
 from .gate import GatePolicyError, format_gate, format_gate_markdown, gate_runs, load_policy
 from .index import INDEX_FILE, RunIndex
 from .metrics import MetricError, MetricRequirementError, UnknownMetricError, list_metrics
 from .models import ConfigError as ModelConfigError
 from .models import ModelError
+from .outputs import PredictionsError
 from .report import ReportError, build_report, render_html
 from .runner import ProgressFn
 from .stats import metric_intervals
@@ -42,7 +44,7 @@ EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_GATE_FAILED = 0, 1, 2, 3
 
 # Errors the user can fix by editing the config or the dataset.
 _CONFIG_ERRORS = (RunConfigError, GatePolicyError, ReportError, DatasetError, MetricRequirementError,
-                  UnknownMetricError, ModelConfigError)
+                  UnknownMetricError, ModelConfigError, PredictionsError)
 
 log = logging.getLogger("llmeval")
 
@@ -74,6 +76,16 @@ def _build_parser() -> argparse.ArgumentParser:
     run.add_argument("--output-dir", type=Path, help="where to write the run (default: config output_dir)")
     run.add_argument("--dry-run", action="store_true",
                      help="validate the config, data and metrics and show the first prompt; no model calls")
+
+    sc = sub.add_parser("score", help="score outputs made outside llmeval (an agent, a Colab run) from a JSONL file")
+    sc.add_argument("config", type=Path, help="run config: dataset, metrics, and model.spec naming the system")
+    sc.add_argument("--predictions", type=Path, required=True,
+                    help="JSONL with one {\"id\": ..., \"output\": ...} per sample")
+    sc.add_argument("--missing", choices=("error", "zero"), default="error",
+                    help="samples without a prediction: fail (default) or score them 0 as failures")
+    sc.add_argument("--set", dest="overrides", action="append", default=[], metavar="KEY=VALUE",
+                    help="override a config value, e.g. --set dataset.limit=50")
+    sc.add_argument("--output-dir", type=Path, help="where to write the run (default: config output_dir)")
 
     cmp = sub.add_parser("compare", help="compare run B against baseline run A")
     cmp.add_argument("run_a", type=Path)
@@ -141,12 +153,26 @@ def _cmd_run(args: argparse.Namespace, argv: Sequence[str]) -> int:
 
     progress = _progress_printer() if sys.stderr.isatty() else None
     record = run_from_config(config, command=["llmeval", *argv], progress=progress)
-    run_dir = save_run(record, args.output_dir)
+    _print_run(record, save_run(record, args.output_dir))
+    return EXIT_OK
+
+
+def _cmd_score(args: argparse.Namespace, argv: Sequence[str]) -> int:
+    config = load_config(args.config, args.overrides)
+    record = score_from_config(config, args.predictions, on_missing=args.missing, command=["llmeval", *argv])
+    _print_run(record, save_run(record, args.output_dir))
+    info = record.manifest.predictions
+    if info is not None and info.n_missing:
+        print(f"warning: {info.n_missing} sample(s) had no prediction and scored 0", file=sys.stderr)
+    return EXIT_OK
+
+
+def _print_run(record: RunRecord, run_dir: Path) -> None:
     res = record.result
     print(f"run {record.manifest.run_id}: {len(res.samples)} samples, {res.n_errors} errors, "
           f"{res.n_cached} cached, {record.manifest.duration_s:.2f}s")
     width = max(len(k) for k in res.aggregates)
-    intervals = metric_intervals(res, seed=config.seed)
+    intervals = metric_intervals(res, seed=record.config.seed)
     if intervals:
         print(f"  {'':<{width}}  {'mean':>6}  95% CI (n={len(res.samples)}; Wilson for 0/1 metrics, else bootstrap)")
     for name, value in res.aggregates.items():
@@ -158,7 +184,6 @@ def _cmd_run(args: argparse.Namespace, argv: Sequence[str]) -> int:
     print(f"saved to {run_dir}")
     if res.n_errors:
         print(f"warning: {res.n_errors} sample(s) failed and scored 0; see samples.jsonl", file=sys.stderr)
-    return EXIT_OK
 
 
 def _progress_printer() -> ProgressFn:
@@ -168,8 +193,9 @@ def _progress_printer() -> ProgressFn:
 
 
 def format_stats(stats: RunStats) -> list[str]:
-    lines = [f"  {stats.n_model_calls} model calls, concurrency {stats.concurrency}, "
-             f"{stats.throughput_per_s:.1f} samples/s, {stats.n_retries} retries"]
+    # throughput is 0 for scored outputs whose generation time is unknown, so it is left out there
+    rate = f"{stats.throughput_per_s:.1f} samples/s, " if stats.wall_time_s > 0 else ""
+    lines = [f"  {stats.n_model_calls} model calls, concurrency {stats.concurrency}, {rate}{stats.n_retries} retries"]
     if stats.service is not None:
         lat = stats.service
         lines.append(f"  latency (model): p50 {lat.p50 * 1000:.1f} ms, p95 {lat.p95 * 1000:.1f} ms, "
@@ -267,6 +293,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "run":
             return _cmd_run(args, argv)
+        if args.command == "score":
+            return _cmd_score(args, argv)
         if args.command == "compare":
             return _cmd_compare(args)
         if args.command == "runs":

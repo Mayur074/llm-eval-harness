@@ -12,6 +12,7 @@ import logging
 import random
 import time
 from collections.abc import Sequence
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,7 @@ from .config import RunConfig, RunConfigError
 from .datasets import DatasetError, load_dataset
 from .manifest import (
     DatasetInfo,
+    PredictionsInfo,
     RunManifest,
     canonical_hash,
     file_sha256,
@@ -31,6 +33,7 @@ from .manifest import (
 )
 from .metrics import Metric, check_requirements, get_metric
 from .models import ModelClient, make_client
+from .outputs import MISSING_ERROR, OnMissing, load_predictions, score_outputs
 from .runner import ProgressFn, run_eval
 from .types import RunResult, Sample
 
@@ -161,10 +164,68 @@ def run_from_config(
         if own_client:
             model.close()
 
-    manifest = RunManifest(
+    manifest = _manifest(config, config_hash, model.name, all_samples, selected, seeded, started_at, t0,
+                         command, repo_dir)
+    return RunRecord(config=config, manifest=manifest, result=result)
+
+
+def score_from_config(
+    config: RunConfig,
+    predictions_path: str | Path,
+    *,
+    on_missing: OnMissing = "error",
+    command: list[str] | None = None,
+    repo_dir: str | Path | None = None,
+) -> RunRecord:
+    """Score a predictions file against the dataset and metrics in `config` (`llmeval score`).
+
+    No model is called, so `config.model.spec` only names the system that
+    made the outputs: `external:<name>` for an agent or pipeline, or a real
+    spec such as `hf:Qwen/Qwen2.5-0.5B-Instruct` when the model ran on another
+    machine. The same dataset selection (`limit`, `shuffle`, `seed`) applies
+    as in `llmeval run`; predictions for samples outside that selection are
+    ignored, and predictions for ids not in the dataset at all are an error.
+    The manifest records the predictions file's hash next to the dataset's.
+    """
+    all_samples, selected, metrics = _prepare(config)
+    predictions_path = Path(predictions_path)
+    predictions = load_predictions(predictions_path)
+    config_hash = config.config_hash()
+    started_at = utc_now()
+    t0 = time.perf_counter()
+    seeded = seed_everything(config.seed)
+    result = score_outputs(
+        selected, predictions, metrics, model_name=config.model.spec, dataset_name=config.dataset.display_name,
+        on_missing=on_missing, known_ids={s.id for s in all_samples}, params=config.params,
+        pricing=config.model.pricing,
+    )
+    manifest = _manifest(config, config_hash, config.model.spec, all_samples, selected, seeded, started_at, t0,
+                         command, repo_dir)
+    manifest.predictions = PredictionsInfo(
+        path=str(predictions_path.resolve()),
+        sha256=file_sha256(predictions_path),
+        n_rows=len(predictions),
+        n_missing=sum(1 for s in result.samples if s.error == MISSING_ERROR),
+    )
+    return RunRecord(config=config, manifest=manifest, result=result)
+
+
+def _manifest(
+    config: RunConfig,
+    config_hash: str,
+    model_name: str,
+    all_samples: Sequence[Sample],
+    selected: Sequence[Sample],
+    seeded: list[str],
+    started_at: datetime,
+    t0: float,
+    command: list[str] | None,
+    repo_dir: str | Path | None,
+) -> RunManifest:
+    return RunManifest(
         run_id=make_run_id(config.name, started_at, config_hash),
         run_name=config.name,
-        model_name=model.name,
+        model_name=model_name,
         config_hash=config_hash,
         dataset=DatasetInfo(
             path=str(config.dataset.path),
@@ -181,4 +242,3 @@ def run_from_config(
         command=command,
         git=git_info(repo_dir),
     )
-    return RunRecord(config=config, manifest=manifest, result=result)

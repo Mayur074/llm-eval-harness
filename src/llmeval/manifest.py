@@ -117,12 +117,22 @@ class DatasetInfo(BaseModel):
     sample_ids_hash: str  # hash of the ids actually evaluated, so a subset is identified exactly
 
 
+class PredictionsInfo(BaseModel):
+    """Where a scored run's outputs came from, when they were made outside the harness (`llmeval score`)."""
+
+    path: str
+    sha256: str
+    n_rows: int
+    n_missing: int  # selected samples with no prediction, scored 0 (only with --missing zero)
+
+
 class RunManifest(BaseModel):
     run_id: str
     run_name: str
     model_name: str
     config_hash: str
     dataset: DatasetInfo
+    predictions: PredictionsInfo | None = None  # None for runs where the harness called the model
     seed: int
     seeded: list[str] = Field(default_factory=list)
     started_at: datetime

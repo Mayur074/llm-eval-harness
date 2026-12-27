@@ -1,0 +1,8 @@
+{"id": "cap-1", "output": "Paris", "latency_s": 1.8, "input_tokens": 220, "output_tokens": 12}
+{"id": "cap-2", "output": "Tokyo", "latency_s": 2.4, "input_tokens": 231, "output_tokens": 15}
+{"id": "cap-3", "output": "Sydney", "latency_s": 3.1, "input_tokens": 410, "output_tokens": 30}
+{"id": "cap-4", "output": "The capital of Canada is Ottawa.", "latency_s": 2.0, "input_tokens": 225, "output_tokens": 18}
+{"id": "cap-5", "output": "New Delhi", "latency_s": 1.9, "input_tokens": 219, "output_tokens": 11}
+{"id": "cap-6", "output": "", "error": "BudgetExceeded: stopped after 8 tool calls", "latency_s": 9.7, "input_tokens": 1900, "output_tokens": 240}
+{"id": "cap-7", "output": "Nairobi", "latency_s": 2.2, "input_tokens": 228, "output_tokens": 13}
+{"id": "cap-8", "output": "Istanbul", "latency_s": 2.6, "input_tokens": 240, "output_tokens": 14}

@@ -1,0 +1,13 @@
+# Scores outputs made outside llmeval (here a small hand-written fixture, synthetic).
+# llmeval score configs/capitals_external.yaml --predictions data/samples/capitals_predictions.jsonl
+name: capitals-external
+description: Offline example for `llmeval score`. The outputs file stands in for an agent or a Colab run.
+model:
+  spec: external:capitals-fixture   # names the system; no client is built
+dataset:
+  path: ../data/samples/capitals.jsonl
+metrics:
+  - exact_match
+  - f1
+  - rouge_l
+seed: 0

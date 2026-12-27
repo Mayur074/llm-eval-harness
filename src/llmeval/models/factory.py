@@ -17,7 +17,9 @@ from .errors import ConfigError
 from .ratelimit import RateLimit, RateLimitedClient, RateLimiter
 from .retry import RetryingClient, RetryPolicy
 
-PROVIDERS = ("openai", "openai-compat", "anthropic", "hf", "echo", "mock", "sim")
+# "external" names a system whose outputs are produced outside the harness (an agent, a model run on
+# another machine); it has no client, and its outputs are scored with `llmeval score`.
+PROVIDERS = ("openai", "openai-compat", "anthropic", "hf", "echo", "mock", "sim", "external")
 # Providers that never touch the network, so retrying them is pointless.
 _LOCAL_PROVIDERS = ("hf", "echo", "mock", "sim")
 DEFAULT_RETRY = RetryPolicy()
@@ -36,6 +38,9 @@ def parse_spec(spec: str) -> tuple[str, str]:
 
 
 def _backend(provider: str, model: str, kwargs: dict[str, Any]) -> ModelClient:
+    if provider == "external":
+        raise ConfigError(f"external:{model} has no client: its outputs are made outside llmeval; "
+                          "score them with `llmeval score CONFIG --predictions FILE` or score_outputs()")
     if provider == "openai":
         from .openai_client import OpenAIClient
         return OpenAIClient(model, **kwargs)

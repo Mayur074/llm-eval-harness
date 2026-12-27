@@ -198,6 +198,34 @@ def run_eval(
     wall = time.perf_counter() - t0
     scores, details = score_predictions(metric_objs, samples, predictions)
 
+    return assemble_result(
+        model.name, dataset_name, samples, predictions, scores, details, metric_names=list(metric_objs),
+        params=params, wall_time_s=wall, concurrency=workers, pricing=pricing,
+    )
+
+
+def assemble_result(
+    model_name: str,
+    dataset_name: str,
+    samples: Sequence[Sample],
+    predictions: Sequence[Prediction],
+    scores: Sequence[dict[str, float]],
+    details: Sequence[dict[str, dict[str, Any]]],
+    *,
+    metric_names: Sequence[str],
+    params: GenerationParams | None = None,
+    wall_time_s: float | None = None,
+    concurrency: int = 1,
+    pricing: Pricing | None = None,
+) -> RunResult:
+    """Put samples, predictions and their scores together into a RunResult.
+
+    Shared by `run_eval` (predictions from a model client) and `score_outputs`
+    (predictions made somewhere else), so both produce the same kind of run
+    and everything downstream (store, compare, gate, report) works on either.
+    `wall_time_s=None` means the generation time is unknown, and the run gets
+    no operational stats.
+    """
     results = [
         SampleResult(
             sample_id=s.id, input=s.input, output=p.output, references=s.references, scores=sc, details=dt,
@@ -207,16 +235,18 @@ def run_eval(
         )
         for s, p, sc, dt in zip(samples, predictions, scores, details, strict=True)
     ]
-    aggregates = {name: mean(r.scores[name] for r in results) if results else 0.0 for name in metric_objs}
+    aggregates = {name: mean(r.scores[name] for r in results) if results else 0.0 for name in metric_names}
+    stats = (None if wall_time_s is None else
+             compute_stats(results, wall_time_s=wall_time_s, concurrency=concurrency, pricing=pricing))
     return RunResult(
-        model_name=model.name,
+        model_name=model_name,
         dataset_name=dataset_name,
         samples=results,
         aggregates=aggregates,
         n_errors=sum(1 for r in results if r.error),
         n_cached=sum(1 for r in results if r.cached),
-        params=params.model_dump(mode="json"),
-        stats=compute_stats(results, wall_time_s=wall, concurrency=workers, pricing=pricing),
+        params=(params or GenerationParams()).model_dump(mode="json"),
+        stats=stats,
     )
 
 
