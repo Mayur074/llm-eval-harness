@@ -428,12 +428,12 @@
 - `docs/DESIGN.md` (goals, layer diagram, every major decision with the alternative and why it lost, known limitations) and `docs/API.md` (the public API by package, the predictions file format, error classes and exit codes, the stability policy).
 - README: a results section with the three experiments' headline numbers up front, an architecture diagram, a section on `llmeval score`, and the design notes now point to DESIGN.md.
 - The CLI exits cleanly when its output is piped into something that closes early (`llmeval score ... | head -1` printed a `BrokenPipeError` traceback after the run had already been saved).
-- Tests went from 760 to 820.
+- Tests went from 760 to 821.
 
 **Learned**
 - The public API test found 20 exported functions and 23 exported classes with no docstring of their own, including `load_dataset`, `load_run`, `wilson_ci` and `PointwiseJudge`. The pydantic models were the sneaky part: `inspect.getdoc` returns `BaseModel`'s long inherited docstring for them, so a naive check passes. The test reads the class's own `__dict__["__doc__"]` instead.
 - `python -m build` printed a deprecation warning that becomes a hard failure in setuptools after 2027-02-18: `license = { text = "MIT" }` (a TOML table) and the `License ::` classifier are deprecated in favour of an SPDX string plus `license-files`. Fixed now rather than finding out from a broken CI run in February. The wheel now carries `licenses/LICENSE` in its metadata.
-- I first tested the broken-pipe fix with `| head -1` and the test passed without the fix too: 8 lines of output fit in the pipe buffer, so the writer never saw a closed pipe. Piping into `true` (which exits without reading, long before Python starts) makes every write hit a closed pipe; that version fails without the fix and passes with it.
+- The broken-pipe fix took two tries, and CI caught the second problem. My first fix caught `BrokenPipeError` inside the command, and its test passed here but failed on all five CI jobs with exit code 120. The difference was buffering: this environment sets `PYTHONUNBUFFERED=1`, so every print hit the closed pipe immediately and was caught; on CI, stdout to a pipe is block-buffered, the command finished cleanly, and the error came from the interpreter's final flush, outside my `try`. The CLI now flushes stdout inside the `try`, keeps the command's exit code when it had finished (a failed gate piped into `head` still exits 3), and exits 1 if the pipe closed mid-command. The tests run both ways with `PYTHONUNBUFFERED` set and unset, and the full suite now also runs here with it unset. (An earlier version of the test piped into `head -1`, which passed with or without any fix, because 8 lines fit in the pipe buffer; piping into `true`, which exits before Python starts, makes the pipe closed for certain.)
 - Choosing how other systems hand over their outputs was the main design question. A "replay" model client keyed by prompt would have fitted the existing `run_eval` path with less code, but it would force an agent framework to reproduce llmeval's exact prompt strings. Keying on sample id and scoring directly is less coupled, and splitting generation from scoring made the whole module about 200 lines.
 - In the agent example I first used Python's `hash()` to decide which samples fail. String hashing is randomized per process (`PYTHONHASHSEED`), so the example printed different numbers on every run. It uses `zlib.crc32` now, and two runs with different hash seeds give byte-identical output.
 
@@ -442,7 +442,7 @@
 - No new runtime dependencies. The core install is still pydantic, httpx, numpy and PyYAML (13 packages in a clean venv with their own dependencies, plus llmeval and pip).
 
 **Numbers** (2 vCPUs, Intel Xeon, Python 3.13.18)
-- Test suite: 820 passed in 14.1 s (three runs: 14.06 to 14.11 s). Ruff clean on `src`, `tests`, `scripts`, `examples`.
+- Test suite: 821 passed in 14.4 to 14.6 s (with and without `PYTHONUNBUFFERED`). Ruff clean on `src`, `tests`, `scripts`, `examples`.
 - Wheel 177 KB, sdist 267 KB; installing the wheel into a fresh venv took 1.5 s and pulled 13 packages besides llmeval.
 - `llmeval score` on the 8-row synthetic fixture: exact match 0.500 [0.215, 0.785], one errored row scored 0, latency p50 2.2 s and 3,673 input tokens read from the rows (the fixture's own numbers, not a measurement).
 - No model was called today. The open-judge run (experiment 1, part 2) is still waiting for Colab.

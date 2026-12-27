@@ -286,28 +286,35 @@ def _cmd_runs(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _dispatch(args: argparse.Namespace, argv: Sequence[str]) -> int:
+    if args.command == "run":
+        return _cmd_run(args, argv)
+    if args.command == "score":
+        return _cmd_score(args, argv)
+    if args.command == "compare":
+        return _cmd_compare(args)
+    if args.command == "runs":
+        return _cmd_runs(args)
+    if args.command == "gate":
+        return _cmd_gate(args)
+    if args.command == "power":
+        return _cmd_power(args)
+    if args.command == "report":
+        return _cmd_report(args)
+    print("\n".join(list_metrics()))
+    return EXIT_OK
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     args = _build_parser().parse_args(argv)
     level = {0: logging.WARNING, 1: logging.INFO}.get(args.verbose, logging.DEBUG)
     logging.basicConfig(level=level, format="%(levelname)s %(name)s: %(message)s")
+    code: int | None = None
     try:
-        if args.command == "run":
-            return _cmd_run(args, argv)
-        if args.command == "score":
-            return _cmd_score(args, argv)
-        if args.command == "compare":
-            return _cmd_compare(args)
-        if args.command == "runs":
-            return _cmd_runs(args)
-        if args.command == "gate":
-            return _cmd_gate(args)
-        if args.command == "power":
-            return _cmd_power(args)
-        if args.command == "report":
-            return _cmd_report(args)
-        print("\n".join(list_metrics()))
-        return EXIT_OK
+        code = _dispatch(args, argv)
+        sys.stdout.flush()  # so a closed pipe shows up here, not in the interpreter's exit flush
+        return code
     except _CONFIG_ERRORS as e:
         print(f"error: {e}", file=sys.stderr)
         return EXIT_USAGE
@@ -315,11 +322,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"error: {e}", file=sys.stderr)
         return EXIT_FAILED
     except BrokenPipeError:
-        # Output piped into `head` and the reader went away. The run is already saved, so this
-        # is not a failure; point stdout at devnull so the interpreter's final flush stays quiet.
+        # The reader went away (`llmeval ... | head -1`). Point stdout at devnull so nothing else
+        # tries to write to the closed pipe. If the command had finished, its exit code stands (a
+        # failed gate still exits 3); if the pipe closed mid-command, report a failure rather than
+        # claim a result nobody saw.
         devnull = os.open(os.devnull, os.O_WRONLY)
         os.dup2(devnull, sys.stdout.fileno())
-        return EXIT_OK
+        return code if code is not None else EXIT_FAILED
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 """Scoring outputs made outside the harness: score_outputs, load_predictions, llmeval score."""
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -230,12 +231,28 @@ def test_cli_run_refuses_an_external_config(capsys):
     assert "llmeval score" in capsys.readouterr().err
 
 
-def test_cli_output_into_a_closed_pipe_exits_quietly(tmp_path):
-    # `true` exits without reading, long before the CLI has started, so every write hits a closed pipe
+def _score_into_closed_pipe(tmp_path: Path, unbuffered: bool) -> subprocess.CompletedProcess:
+    # `true` exits without reading, long before the CLI has started, so the output hits a closed pipe
     # (what `llmeval score ... | head -1` does once head has its line).
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONUNBUFFERED"}
+    if unbuffered:
+        env["PYTHONUNBUFFERED"] = "1"
     cmd = (f'"{sys.executable}" -m llmeval score "{CONFIG}" --predictions "{PREDICTIONS}" '
            f'--output-dir "{tmp_path}" | true; echo "exit=${{PIPESTATUS[0]}}" >&2')
-    done = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, timeout=60)
+    return subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, timeout=60, env=env)
+
+
+def test_cli_output_into_a_closed_pipe_exits_quietly(tmp_path):
+    # Buffered stdout (the default for a pipe): the command finishes, the flush hits the closed pipe,
+    # and the command's own exit code is kept.
+    done = _score_into_closed_pipe(tmp_path, unbuffered=False)
     assert "Traceback" not in done.stderr and "BrokenPipeError" not in done.stderr
     assert "exit=0" in done.stderr
     assert len([p for p in tmp_path.iterdir() if p.is_dir()]) == 1  # the run was still saved
+
+
+def test_cli_pipe_closed_mid_command_reports_failure(tmp_path):
+    # Unbuffered: the first print fails mid-command, so there is no result to vouch for.
+    done = _score_into_closed_pipe(tmp_path, unbuffered=True)
+    assert "Traceback" not in done.stderr and "BrokenPipeError" not in done.stderr
+    assert "exit=1" in done.stderr
